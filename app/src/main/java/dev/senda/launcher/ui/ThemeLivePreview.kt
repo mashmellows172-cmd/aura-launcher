@@ -64,6 +64,7 @@ private fun PreviewScene(state:HomeUiState,viewModel:LauncherViewModel,widgets:W
     val favorites=remember(apps,state.favoritePackages){val map=apps.associateBy{it.packageName};state.favoritePackages.mapNotNull(map::get)}
     val groups=remember(apps,locale){apps.groupBy{sectionLetterFor(it.label,locale)}}
     val letters=remember(groups,locale){val c=Collator.getInstance(locale);groups.keys.sortedWith{a,b->c.compare(a,b)}}
+    var catalogue by remember { mutableStateOf(false) }
     val list=rememberLazyListState()
     val time=remember{LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm",locale))}
     val wallpaper=state.skinWallpapers[state.theme.name] ?: LocalRetroAssets.current?.wallpapers?.firstOrNull()?.uri
@@ -79,17 +80,14 @@ private fun PreviewScene(state:HomeUiState,viewModel:LauncherViewModel,widgets:W
     val recent = if (ps4) apps.firstOrNull { it.component.flattenToString() == state.lastLaunchedComponent } else null
     val selection = rememberPs4HeaderSelection(ps4 && !state.appearance.highContrast, true,
         list, focusKey, apps, recent, state.skinIcons, viewModel::icon)
-    val prefix = listOf(BlockAnchor.BEFORE_FAVORITES, BlockAnchor.AFTER_FAVORITES)
-        .count { dashboardBlocks(state, widgets, it).isNotEmpty() } +
-        (if (recent != null) 2 else 0)
-    val starts = remember(letters, groups, favorites.size, prefix) {
-        sectionStartIndices(letters, groups.mapValues { it.value.size }, favorites.size, false)
-            .mapValues { (_, index) -> index + prefix }
+    val starts = remember(letters, groups) {
+        sectionStartIndices(letters, groups.mapValues { it.value.size }, 0, false)
     }
     val activeLetter by remember(starts, list) {
         derivedStateOf { starts.entries.lastOrNull { it.value <= list.firstVisibleItemIndex }?.key ?: letters.firstOrNull() }
     }
     val jump: (String) -> Unit = { letter ->
+        catalogue = true
         starts[letter]?.let { index ->
             inputFocus.value = null
             letterJob?.cancel()
@@ -117,6 +115,7 @@ private fun PreviewScene(state:HomeUiState,viewModel:LauncherViewModel,widgets:W
             Spacer(Modifier.height(if(compact)4.dp else 12.dp))
             ThemedSearchField(state.theme,androidx.compose.ui.text.input.TextFieldValue(),{}, {},{},focus,interactions,{0f},readOnly=true)
             Spacer(Modifier.height(8.dp))
+            TextButton(onClick = { catalogue = !catalogue }) { Text(if (catalogue) "Favoritas" else "Todas las apps") }
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 AppSections(modifier=Modifier.weight(1f),widgetController=widgets,dashboardState=state,onCalendarPermission={},
                     favoriteApps=favorites,allApps=apps,groups=groups,groupLetters=letters,favoritePackages=state.favoritePackages.toSet(),skinName=state.theme.name,skinTitle=state.theme.title,skinIcons=state.skinIcons,visualSettings=state.visualSettings,listState=list,selectionTint=selection.animated.takeIf { ps4 && !state.appearance.highContrast },
@@ -125,7 +124,7 @@ private fun PreviewScene(state:HomeUiState,viewModel:LauncherViewModel,widgets:W
                             it.key == "all-${app.packageName}" || it.key == "favorite-${app.packageName}" ||
                                 (it.key == "recent-app" && recent?.packageName == app.packageName)
                         }?.key as? String
-                    },onToggleFavorite={},onHide={},onLoadIcon=viewModel::icon,onChooseIcon={},onResetIcon={})
+                    },onToggleFavorite={},onHide={},onLoadIcon=viewModel::icon,onChooseIcon={},onResetIcon={},catalogue=catalogue)
                 AlphabetRail(letters=letters,theme=state.theme,modifier=Modifier.width(if(compact||LocalDensity.current.fontScale>=1.4f)MotionTokens.railLandscape else MotionTokens.railPortrait).fillMaxHeight(),selectedLetter=activeLetter,visualSettings=state.visualSettings,onClick=jump,onScrub=jump)
             }
             if (ps4) QuickCenterButton(selection.animated.takeIf { !state.appearance.highContrast }) {

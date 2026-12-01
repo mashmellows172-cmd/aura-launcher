@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-11-23",
-  "integrationBranch": "codex/beta100-agent-integration",
-  "implementationBase": "9f24d9e98427acc9d75c9b8304418ab07cd68480",
+  "updated": "2026-12-01",
+  "integrationBranch": "codex/beta111-media-hub",
+  "implementationBase": "5a7637e7d489dcde3c0ed1c85ee9de0bafee1617",
   "coordinator": "codex",
   "transport": "github-asynchronous",
   "liveAgentConnectionsVerified": false,
@@ -192,7 +192,9 @@
         "deferred media and quick tools",
         "YouTube symmetric seek controls"
       ],
-      "dependsOn": ["BETA111-MEDIA-HUB"],
+      "dependsOn": [
+        "BETA111-MEDIA-HUB"
+      ],
       "review": "Independent source review identified two P1 and six P2 issues; all were addressed before final compile/lint."
     },
     {
@@ -209,7 +211,9 @@
         "fixed quick utilities retained under Accesos",
         "MediaSession capability disclosure"
       ],
-      "dependsOn": ["BETA112-PROGRESSIVE-RAIL"],
+      "dependsOn": [
+        "BETA112-PROGRESSIVE-RAIL"
+      ],
       "validation": "assembleBeta lintBeta passed; no device installation or physical validation in this delivery."
     },
     {
@@ -226,7 +230,9 @@
         "Classic/PS5/Vita materials and typography",
         "selection-to-panel visual continuity"
       ],
-      "dependsOn": ["BETA113-ADAPTIVE-CENTER"],
+      "dependsOn": [
+        "BETA113-ADAPTIVE-CENTER"
+      ],
       "review": "Antigravity performed a read-only visual architecture review; coordinator integrated accepted direction.",
       "validation": "assembleBeta lintBeta passed; signature, version, installed artifact hash and HOME verified after adb install -r; physical visual validation pending."
     },
@@ -244,9 +250,51 @@
         "Quick Center glass refinement",
         "shared palette focus material"
       ],
-      "dependsOn": ["BETA114-SONY-VISUAL-SYSTEM"],
+      "dependsOn": [
+        "BETA114-SONY-VISUAL-SYSTEM"
+      ],
       "review": "Independent source review found and removed a permanent focus sweep; no remaining P1/P2 findings.",
       "validation": "assembleBeta lintBeta completed after an intermediate R.jar regeneration; lint XML has 0 issues and APK SHA-256 is 635323E9F927949C3C63740B121D3320CCD1D109E30653DEF287DDEE420F9420. Device installation remains pending."
+    },
+    {
+      "id": "NIAGARA-116-niagara_settings",
+      "owner": "niagara_settings",
+      "status": "INTEGRATED_BUILD_LINT_VERIFIED",
+      "branch": "codex/beta116-niagara",
+      "scope": [
+        "Persistent ergonomic home position"
+      ],
+      "baseCommit": "5a7637e"
+    },
+    {
+      "id": "NIAGARA-116-niagara_popups",
+      "owner": "niagara_popups",
+      "status": "INTEGRATED_BUILD_LINT_VERIFIED",
+      "branch": "codex/beta116-niagara",
+      "scope": [
+        "Application popup gestures shortcuts and associations"
+      ],
+      "baseCommit": "5a7637e"
+    },
+    {
+      "id": "NIAGARA-116-niagara_button",
+      "owner": "niagara_button",
+      "status": "INTEGRATED_BUILD_LINT_VERIFIED",
+      "branch": "codex/beta116-niagara",
+      "scope": [
+        "Configurable bottom action and backups"
+      ],
+      "baseCommit": "5a7637e"
+    },
+    {
+      "id": "NIAGARA-116-codex",
+      "owner": "codex",
+      "status": "INTEGRATED_BUILD_LINT_VERIFIED",
+      "branch": "codex/beta116-niagara",
+      "scope": [
+        "Home/catalogue navigation opposite edge and integration"
+      ],
+      "baseCommit": "5a7637e"
     }
   ],
   "budget": {
@@ -303,5 +351,17 @@
     "observedCodexWeeklyPercent": 45,
     "date": "2026-11-11",
     "dailyQuotaAvailable": false
-  }
+  },
+  "deliveryBranch": "codex/beta116-niagara",
+  "candidateVersion": "0.82.0-beta116",
+  "delivery": "github-only-per-user-request",
+  "integratedSources": [
+    "5a7637e7d489dcde3c0ed1c85ee9de0bafee1617",
+    "3f8869588d4994c87724960092211926957f10b9"
+  ],
+  "inProcessAgentsVerified": [
+    "niagara_settings",
+    "niagara_popups",
+    "niagara_button"
+  ]
 }

@@ -18,6 +18,11 @@ import kotlin.math.roundToInt
 
 @Composable
 internal fun HomeSizingControls(settings: HeaderSettings, console: Boolean, onChange: (HeaderSettings) -> Unit) {
+    SizeControl("Altura de Inicio", settings.homePositionPercent.coerceIn(0, 40), 0..40, 1, "%") {
+        onChange(settings.copy(homePositionPercent = it))
+    }
+    Text("Baja el reloj, el clima y las favoritas juntos. 0 % conserva la posición original. Se aplica al soltar.",
+        style = MaterialTheme.typography.bodySmall)
     Text("Tamaños de Inicio", style = MaterialTheme.typography.titleSmall)
     SizeControl("Buscador", settings.searchHeight, 56..88, 4) {
         onChange(settings.copy(searchHeight = it))
@@ -49,7 +54,7 @@ private fun SizeControl(label: String, value: Int, range: IntRange, step: Int, u
             onValueChangeFinished = { onApply(draft.roundToInt().coerceIn(range)) },
             valueRange = range.first.toFloat()..range.last.toFloat(),
             steps = (range.last - range.first) / step - 1,
-            modifier = Modifier.semantics { contentDescription = "Tamaño de $label" },
+            modifier = Modifier.semantics { contentDescription = label },
         )
     }
 }

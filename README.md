@@ -1,5 +1,7 @@
 # Aura Launcher
 
+Beta116 candidata publicada el 1 de diciembre de 2026. 0.82.0-beta116, código 116. Inicio dedicado a favoritas, altura ajustable, A–Z por ambos bordes, desplegables por app y botón inferior configurable. Integra materiales Sony beta115 y coreografía por familia. Compilación y lint correctos con 0 errores, 62 advertencias y 4 avisos. Entrega solicitada solo en GitHub. Revisión física pendiente. [Ficha](docs/BETA116.md).
+
 Beta115 candidata compilada el 23 de noviembre de 2026. 0.81.0-beta115, código 115. HUD PS4 con reflejo contenido, tres planos de ondas retenidas, cristal de Centro rápido y foco compartido entre lista y panel. Conserva lista vertical, búsqueda, A–Z, widgets y preferencias. APK y lint XML sin incidencias generados; instalación pendiente de reconectar el Motorola. [Ficha](docs/BETA115.md).
 
 Beta113 candidata el 21 de noviembre de 2026. 0.79.0-beta113, código 113. El Centro rápido prioriza temporalmente reproducción, alarma próxima o agenda sin sobrescribir el orden personal, y muestra una escena diaria sólo cuando aporta información. Accesos conserva Linterna, Calculadora y Gemini; el reproductor muestra sólo capacidades públicas reales de MediaSession. Compilación/lint correctos (`BUILD SUCCESSFUL`, 3m47s; lint XML sin incidencias). Sin instalación ni revisión física en esta entrega. [Ficha](docs/BETA113.md).

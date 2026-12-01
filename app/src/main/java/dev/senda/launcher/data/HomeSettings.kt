@@ -11,6 +11,7 @@ data class HeaderSettings(
     val clockSize: Int = 48,
     val headerHeight: Int = 120,
     val ps4Ambient: Boolean = true,
+    val homePositionPercent: Int = 0,
 )
 enum class Ps4ClockMotion(val label: String, val durationMs: Int, val travelDp: Int, val light: Float) {
     SOFT("Suave", 280, 4, .28f),

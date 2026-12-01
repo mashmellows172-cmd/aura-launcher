@@ -1,6 +1,7 @@
 package dev.senda.launcher.ui
 
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.DisposableEffect
 
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.ui.focus.onFocusChanged
@@ -216,7 +217,12 @@ fun HomeScreen(
         mutableStateOf(androidx.compose.ui.text.input.TextFieldValue())
     }
     val query = searchInput.text
-    val listState = rememberLazyListState()
+    var browsingApps by rememberSaveable { mutableStateOf(false) }
+    val favoritesListState = rememberLazyListState()
+    val catalogueListState = rememberLazyListState()
+    val listState = if (browsingApps) catalogueListState else favoritesListState
+    val alphabetViewport = remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
+    var listCapacityPx by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val searchListState = rememberLazyListState()
     val sonyTheme = state.theme == LauncherTheme.PS4 || state.theme == LauncherTheme.XPERIA
     val sonyMotionReduced = state.visualSettings.reduceMotion || state.appearance.highContrast ||
@@ -252,6 +258,8 @@ fun HomeScreen(
         previousWidgetCount = widgetController.widgets.size
     }
     var showFavoritesEditor by rememberSaveable { mutableStateOf(false) }
+    var popupApp by remember { mutableStateOf<LaunchableApp?>(null) }
+    var showLauncherButtonSettings by rememberSaveable { mutableStateOf(false) }
     var showForecast by rememberSaveable { mutableStateOf(false) }
     var forecastOrigin by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     var showHiddenApps by rememberSaveable { mutableStateOf(false) }
@@ -288,6 +296,16 @@ fun HomeScreen(
     val context = LocalContext.current
     var clockTime by remember(locale) { mutableStateOf(LocalTime.now().format(DateTimeFormatter.ofPattern("HH:mm", locale))) }
     val quickPrefs = remember(context) { context.getSharedPreferences("quick_center_shortcuts", 0) }
+    var launcherButtonConfig by remember(quickPrefs) { mutableStateOf(loadLauncherButtonConfig(quickPrefs)) }
+    DisposableEffect(quickPrefs) {
+        val listener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == "launcher_button_tap" || key == "launcher_button_swipe_up") {
+                launcherButtonConfig = loadLauncherButtonConfig(quickPrefs)
+            }
+        }
+        quickPrefs.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { quickPrefs.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
     var miniTarget by remember(quickPrefs) {
         mutableStateOf(QuickCenterTarget.entries.firstOrNull {
             it.name == quickPrefs.getString("miniature", null)
@@ -356,7 +374,13 @@ fun HomeScreen(
         if (state.homeRequest != handledHomeRequest) {
             handledHomeRequest = state.homeRequest
             searchInput = androidx.compose.ui.text.input.TextFieldValue()
+            alphabetJob?.cancel()
+            letterFlight = null
+            browsingApps = false
+            scope.launch { favoritesListState.scrollToItem(0) }
             showFavoritesEditor = false
+            popupApp = null
+            showLauncherButtonSettings = false
             showHiddenApps = false
             showLetterJump = false
             showThemePicker = false
@@ -401,7 +425,13 @@ fun HomeScreen(
     }
 
     BackHandler(enabled = true) {
-        if (query.isNotEmpty()) searchInput = androidx.compose.ui.text.input.TextFieldValue()
+        if (query.isNotEmpty() || searchFocused) searchInput = androidx.compose.ui.text.input.TextFieldValue()
+        else if (browsingApps) {
+            alphabetJob?.cancel()
+            letterFlight = null
+            browsingApps = false
+        }
+        else scope.launch { favoritesListState.animateScrollToItem(0) }
         focusManager.clearFocus(force = true)
         keyboard?.hide()
     }
@@ -431,11 +461,8 @@ fun HomeScreen(
     LaunchedEffect(mediaControlsAvailable) {
         if (!mediaControlsAvailable) showMediaControls = false
     }
-    val starts = remember(groupLetters, groups, favoriteApps, recentApp, state.theme, widgetController.widgets.isNotEmpty(), state.dashboard, state.headerSettings) {
-        val dashboardSections = listOf(BlockAnchor.BEFORE_FAVORITES,BlockAnchor.AFTER_FAVORITES).count { dashboardBlocks(state,widgetController,it).isNotEmpty() }
-        sectionStartIndices(groupLetters, groups.mapValues { it.value.size }, favoriteApps.size, false).mapValues { (_, index) ->
-            index + dashboardSections + (if (recentApp != null) 2 else 0)
-        }
+    val starts = remember(groupLetters, groups) {
+        sectionStartIndices(groupLetters, groups.mapValues { it.value.size }, 0, false)
     }
     val activeLetter by remember(listState, starts) {
         derivedStateOf { starts.entries.lastOrNull { it.value <= listState.firstVisibleItemIndex }?.key ?: groupLetters.firstOrNull() }
@@ -460,15 +487,21 @@ fun HomeScreen(
         alphabetJob?.cancel()
         letterFlight = null
         val origin = railOrigins[letter]?.takeIf { it.isAttached }?.boundsInRoot()?.center
+        browsingApps = true
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
         alphabetJob = scope.launch {
-            listState.animateScrollToItem(targetIndexFor(letter))
+            catalogueListState.animateScrollToItem(targetIndexFor(letter))
             arriveAtLetter(letter, origin)
         }
     }
     val onScrubLetter: (String) -> Unit = { letter ->
         alphabetJob?.cancel()
         letterFlight = null
-        alphabetJob = scope.launch { listState.scrollToItem(targetIndexFor(letter)) }
+        browsingApps = true
+        focusManager.clearFocus(force = true)
+        keyboard?.hide()
+        alphabetJob = scope.launch { catalogueListState.scrollToItem(targetIndexFor(letter)) }
     }
     val onReleaseLetter: (String) -> Unit = { letter ->
         val jump = alphabetJob
@@ -491,7 +524,8 @@ fun HomeScreen(
     val wallpaperMotion = rememberPs4WallpaperMotion(state.theme == LauncherTheme.PS4,
         state.visualSettings, listState, ps4FocusedKey, searchFocused)
     androidx.compose.runtime.CompositionLocalProvider(LocalPs4WallpaperMotion provides wallpaperMotion, LocalMediaAtmosphere provides mediaAtmosphere, LocalDecorationConstrained provides decorationQuality) {
-    androidx.compose.runtime.CompositionLocalProvider(LocalMotionController provides motionController, LocalPs4FocusedKey provides ps4FocusedKey, LocalPs4InputFocus provides ps4InputFocus) {
+    androidx.compose.runtime.CompositionLocalProvider(LocalMotionController provides motionController, LocalPs4FocusedKey provides ps4FocusedKey, LocalPs4InputFocus provides ps4InputFocus,
+        LocalAppPopupRequest provides { app: LaunchableApp -> popupApp = app }) {
     Box(Modifier.fillMaxSize().nestedScroll(wallpaperMotion.connection)
         .then(if (state.theme == LauncherTheme.PS4) Modifier.ps4WallpaperTap(wallpaperMotion) else Modifier).semantics { testTagsAsResourceId = true }.then(if (!state.isLoading) Modifier.testTag("aura-home-ready") else Modifier).homeGestures { direction ->
         if (state.gestures[direction] != "SEARCH") executeGesture(direction)
@@ -520,7 +554,22 @@ fun HomeScreen(
             .padding(WindowInsets.statusBars.union(WindowInsets.navigationBars).asPaddingValues())
             .padding(horizontal = 22.dp),
     ) {
-        Spacer(Modifier.height(if (compact) 4.dp else 14.dp))
+        val homeDensity = LocalDensity.current
+        val minimumRow = if (state.theme == LauncherTheme.PS4)
+            maxOf(state.appearance.rowHeight, state.appearance.iconSize + 28) else state.appearance.rowHeight
+        val homeWindowHeight = LocalWindowInfo.current.containerSize.height
+        val homePosition = state.headerSettings.homePositionPercent.coerceIn(0, 40)
+        val allowHomeOffset = !browsingApps && query.isBlank() && !searchFocused && !compact
+        val homeOffset by remember(homeDensity, homeWindowHeight, homePosition, minimumRow, allowHomeOffset) {
+            derivedStateOf {
+                if (!allowHomeOffset || homePosition == 0) 0.dp else with(homeDensity) {
+                    val requested = homeWindowHeight * homePosition / 100
+                    val capacity = (listCapacityPx - (minimumRow * 2).dp.roundToPx()).coerceAtLeast(0)
+                    minOf(requested, capacity).toDp()
+                }
+            }
+        }
+        Spacer(Modifier.height(homeOffset + if (compact) 4.dp else 14.dp))
         Header(
             theme = state.theme,
             selectionTint = selectionTint.animated.takeIf { contextualAccent },
@@ -592,8 +641,31 @@ fun HomeScreen(
             ErrorBanner(state.errorMessage.orEmpty(), viewModel::refreshApps)
         }
 
-        Spacer(Modifier.height(8.dp))
-        Box(Modifier.fillMaxWidth().weight(1f).then(
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween) {
+            if (browsingApps || query.isNotBlank()) TextButton(onClick = {
+                searchInput = androidx.compose.ui.text.input.TextFieldValue()
+                focusManager.clearFocus(force = true)
+                keyboard?.hide()
+                alphabetJob?.cancel()
+                letterFlight = null
+                browsingApps = false
+            }) { Text("Favoritas") }
+            else Text("Favoritas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (query.isBlank()) TextButton(onClick = {
+                alphabetJob?.cancel()
+                letterFlight = null
+                browsingApps = !browsingApps
+            }) {
+                Text(if (browsingApps) "Volver a Inicio" else "Todas las apps")
+            }
+        }
+        Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
+            val bounds = it.boundsInRoot()
+            if (alphabetViewport.value != bounds) alphabetViewport.value = bounds
+            val capacity = it.size.height + with(homeDensity) { homeOffset.roundToPx() }
+            if (listCapacityPx != capacity) listCapacityPx = capacity
+        }.then(
             if (sonyTheme && !sonyMotionReduced) Modifier.sonySearchLens(skin.accent) { lens.value }
             else Modifier
         )) {
@@ -665,6 +737,8 @@ fun HomeScreen(
                         letterArrival = letterArrival,
                         selectionTint = selectionTint.animated.takeIf { contextualAccent },
                         onHeadingPositioned = if (flyLetter) ({ letter, coordinates -> letterHeadings[letter] = coordinates }) else null,
+                        catalogue = browsingApps,
+                        onManageFavorites = { showFavoritesEditor = true },
                     )
                     AlphabetRail(
                         theme = state.theme,
@@ -674,14 +748,14 @@ fun HomeScreen(
                         visualSettings = state.visualSettings,
                         onClick = onSelectLetter,
                         onScrub = onScrubLetter,
-                        onRelease = if (sonyTheme && !sonyMotionReduced) onReleaseLetter else null,
+                        onRelease = onReleaseLetter,
                         onLetterPositioned = if (flyLetter) ({ letter, coordinates -> railOrigins[letter] = coordinates }) else null,
                     )
                 }
             }
         }
         }
-        if (dev.senda.launcher.ui.theme.historicalProfile(state.theme) != null && !searchFocused && query.isBlank()) {
+        if (!searchFocused && query.isBlank()) {
             fun openQuickCenter(origin: androidx.compose.ui.geometry.Rect?, target: QuickCenterTarget) {
                 quickCenterOrigin = origin
                 quickArtworkOrigin = miniArtworkBounds?.takeIf { target == QuickCenterTarget.MEDIA && miniTarget == QuickCenterTarget.MEDIA }
@@ -701,7 +775,27 @@ fun HomeScreen(
                             state.visualSettings.menuEffect != "NONE" && state.visualSettings.mediaDetailsMotionEnabled,
                         onArtworkPositioned = { miniArtworkBounds = it }) { openQuickCenter(it, miniTarget) }
                 }
-                QuickCenterButton(selectionTint.animated.takeIf { contextualAccent }) { openQuickCenter(it, QuickCenterTarget.PANEL) }
+                fun runButtonAction(action: String, origin: androidx.compose.ui.geometry.Rect?) {
+                    when (action) {
+                        "QUICK_CENTER" -> openQuickCenter(origin, QuickCenterTarget.PANEL)
+                        "SEARCH" -> {
+                            searchFocus.requestFocus()
+                            keyboard?.show()
+                        }
+                        else -> {
+                            val app = launcherButtonApp(action, state.apps)
+                            if (app != null) viewModel.launch(app)
+                            else android.widget.Toast.makeText(context, "La aplicación elegida no está disponible", android.widget.Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                }
+                QuickCenterButton(selectionTint.animated.takeIf { contextualAccent },
+                    label = launcherButtonActionLabel(launcherButtonConfig.tapAction, state.apps),
+                    icon = if (launcherButtonConfig.tapAction == "SEARCH") "search" else "layers",
+                    swipeUpLabel = launcherButtonActionLabel(launcherButtonConfig.swipeUpAction, state.apps),
+                    onSwipeUp = { runButtonAction(launcherButtonConfig.swipeUpAction, it) },
+                    onConfigure = { showLauncherButtonSettings = true },
+                ) { runButtonAction(launcherButtonConfig.tapAction, it) }
             }
         }
         }
@@ -715,11 +809,30 @@ fun HomeScreen(
                 }
             }
         }
+        if (query.isBlank() && !LocalThemePreview.current) {
+            NiagaraAlphabetEdge(groupLetters, alphabetViewport, onScrubLetter) { letter ->
+                val pending = alphabetJob
+                alphabetJob = scope.launch {
+                    pending?.join()
+                    letterFlight = null
+                    letterArrival = letter to (letterArrival.second + 1)
+                }
+            }
+        }
     }
 
     } // Motion controller provider
 
-    if (showQuickCenter && dev.senda.launcher.ui.theme.historicalProfile(state.theme) != null) {
+    if (showLauncherButtonSettings) LauncherButtonSettings(launcherButtonConfig, visibleApps,
+        onChange = { launcherButtonConfig = it; saveLauncherButtonConfig(quickPrefs, it) },
+        onDismiss = { showLauncherButtonSettings = false })
+    popupApp?.let { app ->
+        AppPopup(app, visibleApps, state.theme,
+            onLaunch = { popupApp = null; viewModel.launch(it) },
+            onDismiss = { popupApp = null }, onAddWidget = widgetController::add,
+            onLoadIcon = viewModel::icon, customIcons = state.skinIcons)
+    }
+    if (showQuickCenter) {
         val audio = state.audioInfo
         ThemedQuickCenter {
             QuickCenter(
@@ -1170,7 +1283,7 @@ internal fun Header(
                         else if(LocalRetroStyle.current.enabled) RetroClock(clockTime,Modifier.clickable(onClick=onOpenAlarms).semantics { contentDescription="Abrir alarmas · $clockTime";role=Role.Button })
                         else Text(clockTime,Modifier.heightIn(min=48.dp).clickable(onClick=onOpenAlarms).semantics { contentDescription="Abrir alarmas · $clockTime";role=Role.Button },style=MaterialTheme.typography.headlineLarge)
                     }
-                    HeaderWeather(widgetController,weatherPackage,weatherAppLabel ?: "Prognoza",reduceMotion,onOpenWeather,onWeatherConnection)
+                    HeaderWeather(widgetController,weatherPackage,weatherAppLabel ?: "Prognoza",reduceMotion,onOpenWeather,onWeatherConnection,weatherMotion=weatherMotion)
                 }
                 }
                 Row(
@@ -1386,6 +1499,8 @@ internal fun AppSections(
     letterArrival: Pair<String, Int> = "" to 0,
     selectionTint: androidx.compose.runtime.State<androidx.compose.ui.graphics.Color>? = null,
     onHeadingPositioned: ((String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit)? = null,
+    catalogue: Boolean = true,
+    onManageFavorites: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val collator = remember(locale) { Collator.getInstance(locale) }
@@ -1406,8 +1521,8 @@ internal fun AppSections(
         contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        if (dashboardBlocks(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES).isNotEmpty()) item(key="dashboard-before", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES,onCalendarPermission) }
-        if (skinName == LauncherTheme.PS4.name) {
+        if (!catalogue && dashboardBlocks(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES).isNotEmpty()) item(key="dashboard-before", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES,onCalendarPermission) }
+        if (!catalogue && skinName == LauncherTheme.PS4.name) {
             allApps.firstOrNull { it.component.flattenToString() == dashboardState.lastLaunchedComponent }?.let { app ->
                 item(key = "recent-heading", contentType = "heading") { SectionHeading("Continuar", 1, LauncherTheme.PS4) }
                 item(key = "recent-app", contentType = "app") {
@@ -1420,13 +1535,19 @@ internal fun AppSections(
                 }
             }
         }
-        if (favoriteApps.isNotEmpty()) {
-            item(key = "favorites-heading", contentType = "heading") { SectionHeading("Tus favoritas", favoriteApps.size, LauncherTheme.valueOf(skinName)) }
+        if (!catalogue && favoriteApps.isNotEmpty()) {
             items(favoriteApps, key = { "favorite-${it.packageName}" }, contentType = { "app" }) { app ->
                 AppRow(app, isFavorite = true, skinName = skinName, skinTitle = skinTitle, customIconUri = skinIcons["${skinName}_${app.packageName}"], listState = listState, visualSettings = visualSettings, rowKey = "favorite-${app.packageName}", modifier = Modifier.animateItem(fadeInSpec = if (visualSettings.reduceMotion) null else tween(160), placementSpec = if (visualSettings.reduceMotion) null else spring(stiffness = 700f, dampingRatio = .9f), fadeOutSpec = if (visualSettings.reduceMotion) null else tween(100)), onLaunch = { onLaunch(app) }, onToggleFavorite = { onToggleFavorite(app) }, onHide = { onHide(app) }, onChooseIcon = { onChooseIcon(app) }, onResetIcon = { onResetIcon(app) }, onLoadIcon = onLoadIcon)
             }
         }
-        if (dashboardBlocks(dashboardState,widgetController,BlockAnchor.AFTER_FAVORITES).isNotEmpty()) item(key="dashboard-after", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.AFTER_FAVORITES,onCalendarPermission) }
+        if (!catalogue && dashboardBlocks(dashboardState,widgetController,BlockAnchor.AFTER_FAVORITES).isNotEmpty()) item(key="dashboard-after", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.AFTER_FAVORITES,onCalendarPermission) }
+        if (!catalogue && favoriteApps.isEmpty()) item(key = "choose-favorites") {
+            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
+                Text("Tus apps a un toque", style = MaterialTheme.typography.titleMedium)
+                TextButton(onClick = onManageFavorites) { Text("Elegir favoritas") }
+            }
+        }
+        if (catalogue) {
         item(key = "all-heading", contentType = "heading") { SectionHeading("Todas las apps", allApps.size, LauncherTheme.valueOf(skinName)) }
         groupLetters.forEach { letter ->
             item(key = "section-$letter", contentType = "letter") {
@@ -1464,7 +1585,8 @@ internal fun AppSections(
                 )
             }
         }
-        if (dashboardBlocks(dashboardState,widgetController,BlockAnchor.END).isNotEmpty()) item(key="dashboard-end", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.END,onCalendarPermission) }
+        }
+        if (!catalogue && dashboardBlocks(dashboardState,widgetController,BlockAnchor.END).isNotEmpty()) item(key="dashboard-end", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.END,onCalendarPermission) }
     }
 }
 
@@ -1602,8 +1724,10 @@ private fun AppRow(
     }
     val rowAccent = MaterialTheme.colorScheme.primary
     val feedback = LocalSoundFeedback.current
+    val popup = LocalAppPopupRequest.current
     Row(
         modifier = modifier.fillMaxWidth()
+            .appPopupGesture(enabled = !preview && popup != null) { popup?.invoke(app) }
             .heightIn(min = if (console) maxOf(appearance.rowHeight, appearance.iconSize + 28).dp else appearance.rowHeight.dp)
             .then(if (console) Modifier.ps4ListRowMotion(listState, rowKey, visualSettings) else Modifier.auraListMotion(listState, rowKey, visualSettings)),
         verticalAlignment = Alignment.CenterVertically,
@@ -1655,16 +1779,6 @@ private fun AppRow(
                 if (console) Text(if (centered) category else " ",
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (!preview && skinName == LauncherTheme.PS4.name) IconButton(onClick = {
-                feedback.play(SoundEvent.MENU)
-                openDetails()
-            }, modifier = Modifier.size(48.dp).semantics { contentDescription = "Detalles y accesos de ${app.label}" }) {
-                Ps4ChromeIcon("more", Modifier.size(20.dp))
-            }
-            if (isFavorite) {
-                // The section already identifies favorites; this quiet mark also works in A–Z/search.
-                Ps4ChromeIcon("favorite", Modifier.padding(end = 12.dp).size(14.dp))
             }
         }
         }
