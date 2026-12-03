@@ -113,14 +113,52 @@ internal fun rememberPs4AppCategory(app: LaunchableApp, active: Boolean, scrolli
     return category
 }
 
-private data class Ps4ShortcutState(
-    val shortcuts: List<ShortcutInfo> = emptyList(),
+/** Real package facts read from Android; values stay blank until the IO read returns. */
+private data class Ps4PackageMeta(
+    val version: String = "",
+    val size: String = "",
+    val installed: String = "",
+    val updated: String = "",
+)
+
+private fun ps4PackageMeta(context: android.content.Context, app: LaunchableApp): Ps4PackageMeta = try {
+    val manager = context.packageManager
+    val info = manager.getPackageInfo(app.packageName, 0)
+    val application = info.applicationInfo ?: return Ps4PackageMeta()
+    val bytes = runCatching { java.io.File(application.sourceDir).length() }.getOrDefault(0L)
+    val date = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault())
+    val zone = java.time.ZoneId.systemDefault()
+    Ps4PackageMeta(
+        version = info.versionName?.takeIf { it.isNotBlank() }?.let { "$it (${info.longVersionCode})" }
+            ?: "Código ${info.longVersionCode}",
+        size = if (bytes <= 0L) "" else String.format(java.util.Locale.getDefault(), "%.1f MB", bytes / 1048576.0),
+        installed = java.time.Instant.ofEpochMilli(info.firstInstallTime).atZone(zone).format(date),
+        updated = java.time.Instant.ofEpochMilli(info.lastUpdateTime).atZone(zone).format(date),
+    )
+} catch (_: PackageManager.NameNotFoundException) {
+    Ps4PackageMeta()
+} catch (_: SecurityException) {
+    Ps4PackageMeta()
+}
+
+private data class Ps4ShortcutState(    val shortcuts: List<ShortcutInfo> = emptyList(),
     val message: String = "Cargando accesos directos…",
 )
 
 private fun ps4ReadableLabel(value: CharSequence?, fallback: String): String = value
     ?.toString()?.filterNot { it.isISOControl() }?.trim()?.take(160)
     ?.takeIf { it.isNotBlank() } ?: fallback
+
+@Composable
+private fun Ps4MetaRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(label, style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 1,
+            overflow = TextOverflow.Ellipsis)
+    }
+}
 
 @Composable
 internal fun Ps4AppDetails(
@@ -139,6 +177,10 @@ internal fun Ps4AppDetails(
     val locales = LocalConfiguration.current.locales.toLanguageTags()
     val launcherApps = remember(context) { context.getSystemService(LauncherApps::class.java) }
     val category = rememberPs4AppCategory(app, active = true, scrolling = false)
+    var meta by remember(app.packageName, app.revision) { mutableStateOf(Ps4PackageMeta()) }
+    LaunchedEffect(app.packageName, app.revision) {
+        meta = withContext(Dispatchers.IO) { ps4PackageMeta(context, app) }
+    }
     var state by remember(app.packageName, app.revision, locales) { mutableStateOf(Ps4ShortcutState()) }
     var launchError by remember(app.packageName, app.revision) { mutableStateOf<String?>(null) }
     LaunchedEffect(app.packageName, app.revision, locales, launcherApps) {
@@ -260,6 +302,14 @@ internal fun Ps4AppDetails(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .4f))
+                if (meta.version.isNotBlank()) {
+                    Text("Detalles del paquete", style = MaterialTheme.typography.titleSmall)
+                    Ps4MetaRow("Versión", meta.version)
+                    if (meta.size.isNotBlank()) Ps4MetaRow("Tamaño", meta.size)
+                    if (meta.installed.isNotBlank()) Ps4MetaRow("Instalada", meta.installed)
+                    if (meta.updated.isNotBlank()) Ps4MetaRow("Actualizada", meta.updated)
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outline.copy(alpha = .2f))
+                }
                 Text("Accesos directos", style = MaterialTheme.typography.titleSmall)
                 if (state.message.isNotEmpty()) Text(state.message, style = MaterialTheme.typography.bodyMedium)
                 state.shortcuts.forEach { shortcut ->

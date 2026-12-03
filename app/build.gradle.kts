@@ -16,8 +16,8 @@ android {
         manifestPlaceholders["auraAppLabel"] = "@string/app_name"
         manifestPlaceholders["auraMediaLabel"] = "Aura · Reproducción multimedia"
         manifestPlaceholders["auraGestureLabel"] = "@string/notification_shortcut_label"
-        versionCode = 116
-        versionName = "0.82.0-beta116"
+        versionCode = 117
+        versionName = "0.83.0-beta117"
     }
 
     buildTypes {
@@ -39,7 +39,13 @@ android {
         }
         create("beta") {
             initWith(getByName("release"))
-            applicationIdSuffix = ".debug"
+            val sideBySide = providers.gradleProperty("auraSideBySide").orNull == "true"
+            applicationIdSuffix = if (sideBySide) ".local" else ".debug"
+            if (sideBySide) {
+                manifestPlaceholders["auraAppLabel"] = "@string/app_name_local"
+                manifestPlaceholders["auraMediaLabel"] = "@string/media_service_label_local"
+                manifestPlaceholders["auraGestureLabel"] = "@string/notification_shortcut_label_local"
+            }
             isDebuggable = false
             isMinifyEnabled = true
             signingConfig = getByName("debug").signingConfig

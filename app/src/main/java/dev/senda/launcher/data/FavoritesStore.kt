@@ -54,6 +54,45 @@ class FavoritesStore(private val context: Context) {
         store.edit { it[stringPreferencesKey("last_launched_component")] = value }
     }
 
+    // Aura's own activity, not PSN data. Kept in preferences so the trophy panel survives restarts.
+    private val activityLaunchesKey = intPreferencesKey("aura_activity_launches")
+    private val activityAppsKey = stringPreferencesKey("aura_activity_packages")
+    private val activityDaysKey = intPreferencesKey("aura_activity_days")
+    private val activityDayKey = stringPreferencesKey("aura_activity_last_day")
+    private val activityQuickKey = intPreferencesKey("aura_activity_quick_opens")
+
+    val ps4Activity: Flow<Ps4Activity> = store.data
+        .catch { cause -> if (cause is IOException) emit(androidx.datastore.preferences.core.emptyPreferences()) else throw cause }
+        .map { preferences ->
+            Ps4Activity(
+                launches = preferences[activityLaunchesKey] ?: 0,
+                distinctApps = preferences[activityAppsKey].orEmpty().split('\n').count(String::isNotBlank),
+                activeDays = preferences[activityDaysKey] ?: 0,
+                favorites = preferences[favoritesKey].orEmpty().split('\n').count(String::isNotBlank),
+                quickCenterOpens = preferences[activityQuickKey] ?: 0,
+            )
+        }
+
+    suspend fun recordLaunch(packageName: String) {
+        val today = java.time.LocalDate.now().toString()
+        store.edit { preferences ->
+            preferences[activityLaunchesKey] = (preferences[activityLaunchesKey] ?: 0) + 1
+            val packages = preferences[activityAppsKey].orEmpty().split('\n')
+                .filter(String::isNotBlank).toMutableSet()
+            if (packages.add(packageName)) preferences[activityAppsKey] = packages.joinToString("\n")
+            if (preferences[activityDayKey] != today) {
+                preferences[activityDaysKey] = (preferences[activityDaysKey] ?: 0) + 1
+                preferences[activityDayKey] = today
+            }
+        }
+    }
+
+    suspend fun recordQuickCenterOpen() {
+        store.edit { preferences ->
+            preferences[activityQuickKey] = (preferences[activityQuickKey] ?: 0) + 1
+        }
+    }
+
     private val hiddenPackagesKey = stringPreferencesKey("hidden_packages")
     private val themeKey = stringPreferencesKey("launcher_theme")
     private val wallpaperPrefix = "skin_wallpaper_"

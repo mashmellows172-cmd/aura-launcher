@@ -35,6 +35,7 @@ data class HomeUiState(
     val apps: List<LaunchableApp> = emptyList(),
     val favoritePackages: List<String> = emptyList(),
     val lastLaunchedComponent: String? = null,
+    val ps4Activity: Ps4Activity = Ps4Activity(),
     val hiddenPackages: Set<String> = emptySet(),
     val theme: LauncherTheme = LauncherTheme.NOTHING,
     val skinWallpapers: Map<String, String> = emptyMap(),
@@ -126,6 +127,11 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             favoritesStore.favorites.collect { packages ->
                 _uiState.update { it.copy(favoritePackages = packages) }
+            }
+        }
+        viewModelScope.launch {
+            favoritesStore.ps4Activity.collect { activity ->
+                _uiState.update { it.copy(ps4Activity = activity) }
             }
         }
         viewModelScope.launch {
@@ -273,6 +279,8 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
                 viewModelScope.launch {
                     runCatching { favoritesStore.setLastLaunchedComponent(component) }
                         .onFailure { error -> if (error is CancellationException) throw error }
+                    runCatching { favoritesStore.recordLaunch(app.packageName) }
+                        .onFailure { error -> if (error is CancellationException) throw error }
                 }
             }
             .onFailure { error ->
@@ -282,6 +290,13 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
             }
     }
 
+
+    fun recordQuickCenterOpen() {
+        viewModelScope.launch {
+            runCatching { favoritesStore.recordQuickCenterOpen() }
+                .onFailure { error -> if (error is CancellationException) throw error }
+        }
+    }
 
     fun setAppearance(value: AppearanceSettings) { viewModelScope.launch {
         if (!variantDao.updateAppearance(value.textSize,value.iconSize,value.rowSpacing)) favoritesStore.setAppearance(value)

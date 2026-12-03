@@ -80,6 +80,7 @@ import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.material3.Card
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -218,6 +219,7 @@ fun HomeScreen(
     }
     val query = searchInput.text
     var browsingApps by rememberSaveable { mutableStateOf(false) }
+    var gamesOnly by rememberSaveable { mutableStateOf(false) }
     val favoritesListState = rememberLazyListState()
     val catalogueListState = rememberLazyListState()
     val listState = if (browsingApps) catalogueListState else favoritesListState
@@ -406,10 +408,11 @@ fun HomeScreen(
     val visibleApps = remember(state.apps, state.hiddenPackages) {
         state.apps.filterNot { it.packageName in state.hiddenPackages }
     }
-    val filteredApps = remember(visibleApps, query, locale) {
+    val filteredApps = remember(visibleApps, query, locale, gamesOnly, browsingApps) {
         val normalized = normalizeSearchText(query, locale)
-        if (normalized.isBlank()) visibleApps
-        else visibleApps.filter { normalizeSearchText(it.label, locale).contains(normalized) }
+        val games = if (gamesOnly && browsingApps) visibleApps.filter { it.category == android.content.pm.ApplicationInfo.CATEGORY_GAME } else visibleApps
+        if (normalized.isBlank()) games
+        else games.filter { normalizeSearchText(it.label, locale).contains(normalized) }
     }
     val favoriteApps = remember(visibleApps, state.favoritePackages) {
         val appsByPackage = visibleApps.associateBy(LaunchableApp::packageName)
@@ -614,6 +617,7 @@ fun HomeScreen(
             onDeviceShortcuts = { showDeviceShortcuts = true },
             onWeatherPanel = { forecastOrigin = it; showForecast = true },
             onOpenMediaControls = if (mediaControlsAvailable) ({ mediaArtworkOrigin = null; showMediaControls = true }) else null,
+            ps4Activity = state.ps4Activity,
         )
         if (dashboardBlocks(state,widgetController,BlockAnchor.HEADER).isNotEmpty()) {
             val dashboardLimit = with(LocalDensity.current) { (LocalWindowInfo.current.containerSize.height * .28f).toDp() }.coerceIn(120.dp,300.dp)
@@ -652,6 +656,13 @@ fun HomeScreen(
                 browsingApps = false
             }) { Text("Favoritas") }
             else Text("Favoritas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (browsingApps && state.theme == LauncherTheme.PS4 && query.isBlank()) {
+                TextButton(onClick = { gamesOnly = !gamesOnly }, modifier = Modifier.heightIn(min = 48.dp),
+                    colors = ButtonDefaults.textButtonColors(contentColor = if (gamesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)) {
+                    Text("Juegos", style = MaterialTheme.typography.labelLarge,
+                        modifier = Modifier.semantics { stateDescription = if (gamesOnly) "Filtro de juegos activo" else "Sin filtro de juegos" })
+                }
+            }
             if (query.isBlank()) TextButton(onClick = {
                 alphabetJob?.cancel()
                 letterFlight = null
@@ -677,10 +688,28 @@ fun HomeScreen(
                 onRefresh = viewModel::refreshApps,
             )
             filteredApps.isEmpty() -> EmptyState(
-                title = if (query.isBlank()) "Todas las apps están ocultas" else "Sin coincidencias",
-                detail = if (query.isBlank()) "Puedes volver a mostrarlas desde la gestión de apps." else "Prueba con otra parte del nombre.",
-                onRefresh = { if (query.isBlank()) showHiddenApps = true else searchInput = androidx.compose.ui.text.input.TextFieldValue() },
-                actionLabel = if (query.isBlank()) "Gestionar apps" else "Limpiar búsqueda",
+                title = when {
+                    gamesOnly -> "No hay juegos instalados"
+                    query.isBlank() -> "Todas las apps están ocultas"
+                    else -> "Sin coincidencias"
+                },
+                detail = when {
+                    gamesOnly -> "El filtro usa la categoría de juego que declara Android. Toca Juegos para ver todas las apps."
+                    query.isBlank() -> "Puedes volver a mostrarlas desde la gestión de apps."
+                    else -> "Prueba con otra parte del nombre."
+                },
+                onRefresh = {
+                    when {
+                        gamesOnly -> gamesOnly = false
+                        query.isBlank() -> showHiddenApps = true
+                        else -> searchInput = androidx.compose.ui.text.input.TextFieldValue()
+                    }
+                },
+                actionLabel = when {
+                    gamesOnly -> "Ver todas"
+                    query.isBlank() -> "Gestionar apps"
+                    else -> "Limpiar búsqueda"
+                },
             )
             query.isNotBlank() -> {
                 val searchKey = rememberPs4FocusedKey(searchListState,
@@ -765,6 +794,7 @@ fun HomeScreen(
                 viewModel.refreshHeader()
                 timerStore.expire()
                 showQuickCenter = true
+                viewModel.recordQuickCenterOpen()
             }
             ThemedQuickCenter {
                 if (miniTarget != QuickCenterTarget.PANEL && miniTarget != QuickCenterTarget.MEDIA) {
@@ -1112,12 +1142,15 @@ internal fun Header(
     onWeatherPanel: ((androidx.compose.ui.geometry.Rect?) -> Unit)? = null,
     headerDialogueEnabled: Boolean = true,
     selectionTint: androidx.compose.runtime.State<androidx.compose.ui.graphics.Color>? = null,
+    ps4Activity: dev.senda.launcher.data.Ps4Activity = dev.senda.launcher.data.Ps4Activity(),
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val preview = LocalThemePreview.current
     var themeMenuExpanded by remember { mutableStateOf(false) }
     var unlockSettings by remember { mutableStateOf(false) }
     var diagnosticsShown by remember { mutableStateOf(false) }
+    var trophiesShown by remember { mutableStateOf(false) }
+    if (!preview && trophiesShown) Ps4TrophyRoom(ps4Activity) { trophiesShown = false }
     if (!preview && diagnosticsShown) FrameDiagnosticsDialog(LocalLightMode.current, LocalSetLightMode.current) { diagnosticsShown = false }
     if (!preview && unlockSettings) UnlockSettingsDialog(theme) { unlockSettings = false }
     val soundFeedback = LocalSoundFeedback.current
@@ -1197,6 +1230,18 @@ internal fun Header(
                         } else Text("Inicio", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
+                    if (ps4Activity.launches > 0) {
+                        Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(3.dp))
+                            .clickable(enabled = !preview) { soundFeedback.play(SoundEvent.MENU); trophiesShown = true }
+                            .semantics { contentDescription = "Sala de trofeos de Aura. Nivel ${ps4Activity.tier}, ${ps4Activity.launches} aperturas registradas" }
+                            .padding(horizontal = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Ps4ChromeIcon("trophy", Modifier.size(18.dp))
+                            Text("Nv. ${ps4Activity.tier}", style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        }
+                    }
                     IconButton(onClick = { soundFeedback.play(SoundEvent.MENU); if (!preview) themeMenuExpanded = true },
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "Abrir ajustes de Aura" }) {
                         Ps4ChromeIcon("settings", Modifier.size(24.dp))
@@ -1233,8 +1278,8 @@ internal fun Header(
             fun action(label: String, enabled: Boolean = true, callback: () -> Unit) =
                 Ps4QuickAction(label, enabled) { themeMenuExpanded = false; callback() }
             Ps4QuickMenu(listOf(
-                action("Tema visual", callback = onChooseTheme),
-                action("Saltar a una letra · A–Z", letterJumpEnabled, onLetterJump),
+                action("Sala de trofeos · Nv. ${ps4Activity.tier}", callback = { trophiesShown = true }),
+                action("Tema visual", callback = onChooseTheme),                action("Saltar a una letra · A–Z", letterJumpEnabled, onLetterJump),
                 action("Organizar inicio", callback = onDashboard),
                 action("Añadir widget", callback = onChooseWidgets),
                 action("Editar favoritas", callback = onEditFavorites),

@@ -1,5 +1,7 @@
 # Aura Launcher
 
+Beta117 candidata local preparada el 2 de diciembre de 2026. 0.83.0-beta117, código 117. Filtro de juegos en Catálogo PS4, sala de actividad local de Aura y detalles de versión/tamaño/fechas en fichas. APK paralelo `dev.senda.launcher.local` para mantener beta114 instalada mientras se prepara la migración de datos. `assembleBeta lintBeta` correcto: 0 errores, 64 advertencias y 4 avisos. Firma/hash y límites en [BETA117](docs/BETA117.md). No instalada; validación física pendiente.
+
 Beta116 candidata publicada el 1 de diciembre de 2026. 0.82.0-beta116, código 116. Inicio dedicado a favoritas, altura ajustable, A–Z por ambos bordes, desplegables por app y botón inferior configurable. Integra materiales Sony beta115 y coreografía por familia. Compilación y lint correctos con 0 errores, 62 advertencias y 4 avisos. Entrega solicitada solo en GitHub. Revisión física pendiente. [Ficha](docs/BETA116.md).
 
 Beta115 candidata compilada el 23 de noviembre de 2026. 0.81.0-beta115, código 115. HUD PS4 con reflejo contenido, tres planos de ondas retenidas, cristal de Centro rápido y foco compartido entre lista y panel. Conserva lista vertical, búsqueda, A–Z, widgets y preferencias. APK y lint XML sin incidencias generados; instalación pendiente de reconectar el Motorola. [Ficha](docs/BETA115.md).

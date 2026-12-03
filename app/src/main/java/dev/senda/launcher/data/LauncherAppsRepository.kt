@@ -3,6 +3,7 @@ package dev.senda.launcher.data
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import android.content.pm.ResolveInfo
 import android.os.Build
@@ -18,6 +19,7 @@ data class LaunchableApp(
     val label: String,
     val component: ComponentName,
     val revision: Long = 0L,
+    val category: Int = ApplicationInfo.CATEGORY_UNDEFINED,
 )
 
 class LauncherAppsRepository(context: Context) {
@@ -57,6 +59,7 @@ class LauncherAppsRepository(context: Context) {
             label = label,
             component = ComponentName(activity.packageName, activity.name),
             revision = runCatching { packageManager.getPackageInfo(activity.packageName, 0).lastUpdateTime }.getOrDefault(0L),
+            category = activity.applicationInfo.category,
         )
     }
 

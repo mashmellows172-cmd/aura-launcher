@@ -1,5 +1,7 @@
 # Historial de actualizaciones de Aura Launcher
 
+Beta117 candidata local preparada el 2 de diciembre de 2026. 0.83.0-beta117, código 117. Catálogo PS4 con filtro de juegos declarado por Android, sala de actividad local de Aura y detalles del paquete en fichas. Variante paralela `dev.senda.launcher.local` para conservar beta114 cuando no se dispone de su certificado original. `assembleBeta lintBeta`: BUILD SUCCESSFUL, 0 errores, 64 advertencias y 4 avisos. AAPT confirma paquete/código/versión; firma y SHA-256 verificados. No instalada; respaldo y validación física pendientes. [Ficha](docs/BETA117.md).
+
 Beta116 candidata publicada el 1 de diciembre de 2026. 0.82.0-beta116, código 116. Inicio dedicado a favoritas, altura ajustable, A–Z por ambos bordes, desplegables por app y botón inferior configurable. Integra materiales Sony beta115 y coreografía por familia. Compilación y lint correctos con 0 errores, 62 advertencias y 4 avisos. Entrega solicitada solo en GitHub. Revisión física pendiente. [Ficha](docs/BETA116.md).
 
 Beta115 candidata compilada el 23 de noviembre de 2026. 0.81.0-beta115, código 115. Pulido visual PS4 aprobado: HUD con reflejo contenido, tres planos de ondas retenidas, cristal refinado del Centro rápido y foco común de lista/panel. Sin permisos, dependencias, carrusel horizontal ni ciclos ambientales en reposo. APK SHA-256 `635323E9F927949C3C63740B121D3320CCD1D109E30653DEF287DDEE420F9420`; lint XML sin incidencias. Instalación pendiente de reconectar el Motorola. [Ficha](docs/BETA115.md).
@@ -250,10 +252,12 @@ Fuente: [BETA31.md](docs/BETA31.md).
 
 ## Pendiente · próxima actualización
 
-- PlayStation: revisar beta32 en el Motorola; el objetivo vigente es ergonomía de Aura con estética PS4, según la corrección del usuario.
+- Beta117: validar en el Motorola el filtro de juegos, la sala de actividad local y los detalles de paquetes. Revisar también los gestos pendientes de beta116 y su fidelidad perceptual.
+- Migración: antes de usar `dev.senda.launcher.local`, exportar desde beta114 un respaldo nuevo y restaurarlo en la instalación paralela. La instalación original queda intacta y el rol Inicio se conserva hasta una decisión explícita.
+- PlayStation: conservar la estructura y ergonomía de Aura (lista vertical, búsqueda, A–Z y apertura con un toque) mientras se afina la identidad visual Sony.
 - Nothing: iconos con silueta nativa, monocromáticos y sin contenedores circulares; conservar lectura dot-matrix.
 - Moto Razr: pulido profundo, metal/LCD y guiños al formato plegable, sin mezclar arbitrariamente generaciones. El tema actual parte del RAZR V3; cualquier evolución moderna debe quedar documentada.
-- SIII: completar156 apps pendientes con recursos de época comprobados o IA identificada; conservar evidencia por icono.
+- SIII: continuar las 156 apps pendientes según `artwork/touchwiz-s3/coverage.json`, con referencias o IA identificada y evidencia individual por icono.
 - Estos puntos están solicitados, todavía NO se presentan como implementados.
 
 ## 0.23.1-beta30
