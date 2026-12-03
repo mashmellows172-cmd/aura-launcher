@@ -4,7 +4,7 @@ Entrada única para Codex, DeepSeek Harness, Antigravity/Gemini y OpenCode. Repo
 
 ## Fuente vigente
 
-Checkpoint actual: `codex/beta111-media-hub`, beta116 candidata; rama de entrega `codex/beta116-niagara`. [Ficha BETA116](../BETA116.md). Unificación de Sony beta115 con coreografía y navegación inspirada en Niagara. Compilación/lint correctos. Entrega solicitada solo en GitHub; revisión física pendiente.
+Checkpoint actual: `main`, beta117 candidata integrada el 3 de diciembre de 2026 y sincronizada con GitHub desde este equipo principal. [Ficha BETA117](../BETA117.md). Se unificaron beta100–beta116 con los cambios recuperados de beta99 en `origin/main`; `clean assembleBeta lintBeta -PauraSideBySide=true` pasó. Beta114 sigue instalada; beta117 paralela no instalada. El usuario establece `main` como única rama activa de trabajo. Ramas remotas antiguas se conservan como historia, no como líneas activas.
 
 Para asignar trabajo nuevo, consulta STATE.json y confirma el SHA y la rama de integración indicada antes de empezar. Cada entrega queda en su rama de GitHub con un informe que indique commits, comprobaciones y pendientes. El coordinador consolida los resultados aceptados por PR y actualiza la continuidad.
 

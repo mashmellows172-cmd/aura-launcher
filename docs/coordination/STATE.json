@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "updated": "2026-12-01",
-  "integrationBranch": "codex/beta111-media-hub",
+  "updated": "2026-12-03",
+  "integrationBranch": "main",
   "implementationBase": "5a7637e7d489dcde3c0ed1c85ee9de0bafee1617",
   "coordinator": "codex",
   "transport": "github-asynchronous",
@@ -342,8 +342,8 @@
       "githubBranchPublished": true
     }
   ],
-  "latestCheckpoint": "Beta115 0.81.0/code115 compiled on Nov23. Approved PS4 aesthetic chrome adds palette HUD reflection, three retained classic-wave layers, refined Quick Center glass and common focus material while preserving Aura vertical structure. Independent source review removed one permanent sweep; git diff --check passed. assembleBeta lintBeta generated APK SHA-256 635323E9F927949C3C63740B121D3320CCD1D109E30653DEF287DDEE420F9420 and lint XML has 0 issues. Beta114 remains installed; signature comparison, device update and physical validation remain pending. See docs/BETA115.md.",
-  "checkpointBranch": "codex/beta111-media-hub",
+  "latestCheckpoint": "Beta117 0.83.0/code117 integrado desde beta116 y origin/main beta99 el 3-dic-2026. clean assembleBeta lintBeta -PauraSideBySide=true BUILD SUCCESSFUL; 0 errores, 64 advertencias, 4 avisos. APK dev.senda.launcher.local, 16,122,141 bytes, SHA-256 73F307A82EF8D6E914439CBB944CC1914682623D0C491126EB12E48A832B39F9; certificado 6caf34464b7712452473885d5258e5273e2d0ef3ff2f6ae35f94db90268aa3f0. No instalada; beta114 permanece. Rama principal única de trabajo main desde equipo principal, publicada en GitHub. Ver docs/BETA117.md.",
+  "checkpointBranch": "main",
   "currentUserQuotaPolicy": {
     "stopAtPercent": 90,
     "reservePercent": 10,
@@ -352,9 +352,9 @@
     "date": "2026-11-11",
     "dailyQuotaAvailable": false
   },
-  "deliveryBranch": "codex/beta116-niagara",
-  "candidateVersion": "0.82.0-beta116",
-  "delivery": "github-only-per-user-request",
+  "deliveryBranch": "main",
+  "candidateVersion": "0.83.0-beta117",
+  "delivery": "single-main-branch",
   "integratedSources": [
     "5a7637e7d489dcde3c0ed1c85ee9de0bafee1617",
     "3f8869588d4994c87724960092211926957f10b9"

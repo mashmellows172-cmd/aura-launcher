@@ -70,6 +70,7 @@ internal fun Ps4Wallpaper(reduced: Boolean, modifier: Modifier = Modifier, listS
         }
     }
     val scene = if (motionAllowed) LocalPs4WallpaperMotion.current else null
+    val media = LocalMediaAtmosphere.current
     val focusedKey = LocalPs4FocusedKey.current
     val feedback = dev.senda.launcher.audio.LocalSoundFeedback.current
     val disabled = reduced || saver || LocalAppearance.current.highContrast || LocalThemePreview.current
@@ -100,18 +101,19 @@ internal fun Ps4Wallpaper(reduced: Boolean, modifier: Modifier = Modifier, listS
         val panel = if (scene?.enabled == true) scene.panel?.value ?: 0f else 0f
         val search = scene?.search ?: 0f
         val depth = maxOf(search * .45f, panel)
+        val musicPulse = scene?.musicPulse ?: 0f
         val wave = if (scene?.enabled == true && !constrained.value) {
             if (panel > 0f) sin(PI.toFloat() * panel) * .42f
             else maxOf(scene.light, sin(PI.toFloat() * search) * .24f)
         } else 0f
         val displacement = wave * amount * decorationStrength
-        translationX = sin(.7f) * size.width * .014f + displacement * 32.dp.toPx()
+        translationX = sin(.7f + musicPulse * .22f) * size.width * .014f + displacement * 32.dp.toPx()
         translationY = cos(.7f * .8f) * size.height * .009f +
             ((scene?.drift ?: 0f) * 9.dp.toPx() * amount - displacement * 16.dp.toPx())
         val ribbonPhase = ((if (motionAllowed && !constrained.value) entry?.value ?: 1f else 1f) / .78f).coerceIn(0f, 1f)
         val opening = (1f - androidx.compose.animation.core.FastOutSlowInEasing.transform(ribbonPhase)) * entryIntensity
-        scaleX = 1.04f - opening * .29f - depth * .012f * amount + displacement * .018f
-        scaleY = 1.04f - depth * .012f * amount
+        scaleX = 1.04f - opening * .29f - depth * .012f * amount + displacement * .018f + musicPulse * .016f * amount
+        scaleY = 1.04f - depth * .012f * amount + musicPulse * .016f * amount
         translationX += opening * size.width * .065f
         translationY += opening * size.height * .045f
         // Only the retained decoration fades on identity changes; controls keep a stable ink polarity.
@@ -127,6 +129,17 @@ internal fun Ps4Wallpaper(reduced: Boolean, modifier: Modifier = Modifier, listS
         val ribbons=List(3) { ConsoleRibbon(it).apply { update(size.width,size.height,.7f,0f) } }
         val glass=Brush.linearGradient(listOf(Color(0xFF0055D9).copy(alpha=.04f),Color(0xFF137EFF).copy(alpha=.12f),Color(0xFF2FCBFF).copy(alpha=.23f),Color(0xFF0070D1).copy(alpha=.04f)),start=Offset(0f,size.height*.9f),end=Offset(size.width,size.height*.1f))
         val edge=Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFF008CFF),Color(0xFF9DEEFF),Color(0xFF0070D1).copy(alpha=.1f)))
+        val musicPulse = scene?.musicPulse ?: 0f
+        val musicAccent = if (scene?.musicColor != null && scene.musicColor != Color.Unspecified) scene.musicColor else media.color.value
+        val musicBoost = maxOf(media.presence.value, musicPulse)
+        val dynamicEdge = if (musicBoost > 0f) {
+            Brush.horizontalGradient(listOf(
+                Color.Transparent,
+                Color(0xFF008CFF),
+                androidx.compose.ui.graphics.lerp(Color(0xFF9DEEFF), musicAccent, musicBoost * .70f),
+                Color(0xFF0070D1).copy(alpha = .1f)
+            ))
+        } else edge
         val glowStrokes=listOf(Stroke(9.dp.toPx()),Stroke(3.dp.toPx()))
         val hairline=Stroke(.65.dp.toPx())
         val foregroundShade=Brush.horizontalGradient(
@@ -143,16 +156,18 @@ internal fun Ps4Wallpaper(reduced: Boolean, modifier: Modifier = Modifier, listS
                 val layerAlpha = when (band) { 0 -> .52f; 1 -> .78f; else -> .98f }
                 drawPath(ribbon.fill,glass,alpha=layerAlpha*decorationStrength)
                 if (!constrained.value) glowStrokes.forEachIndexed { index, stroke ->
-                    drawPath(ribbon.crest,edge,alpha=(.05f + band * .018f + index*.03f)*decorationStrength,style=stroke)
+                    drawPath(ribbon.crest,dynamicEdge,alpha=(.05f + band * .018f + index*.03f)*decorationStrength,style=stroke)
                 }
-                drawPath(ribbon.crest,edge,alpha=(.26f + band * .12f)*decorationStrength,style=hairline)
+                drawPath(ribbon.crest,dynamicEdge,alpha=(.26f + band * .12f)*decorationStrength,style=hairline)
             }
             // Motes are drawn only as a response to focus/touch; no idle particle loop.
             repeat(if (constrained.value) 0 else 14) { index ->
                 val x=size.width*(.05f+index*.069f+sin(time+index)*.014f+drift*.008f)
                 val y=size.height*(.08f+index*.064f)+sin(time+index*.7f)*size.height*.016f
                 val response = (scene?.light ?: 0f).coerceIn(0f, 1f)
-                drawCircle(Color(0xFFC2EDFF),radius=(.6f+index%3*.22f).dp.toPx(),center=Offset(x,y),alpha=(.025f + response * .085f)*decorationStrength)
+                val musicMote = musicPulse * .08f * sin(time * 2f + index).coerceAtLeast(0f)
+                val moteAlpha = (.025f + response * .085f + musicMote) * decorationStrength
+                drawCircle(Color(0xFFC2EDFF),radius=(.6f+index%3*.22f).dp.toPx(),center=Offset(x,y),alpha=moteAlpha)
             }
             drawRect(foregroundShade)
         }
@@ -174,7 +189,9 @@ internal fun Ps4WallpaperFeedback(scene: Ps4WallpaperMotion, modifier: Modifier,
             if (constrained.value) return@onDrawBehind
             // Separate overlay: changing light never rebuilds ribbon paths or gradients.
             val amount = scene.amount
-            if (scene.enabled) drawRect(media.color.value, alpha = media.presence.value * .10f * amount)
+            val musicTint = if (scene.musicColor != Color.Unspecified) scene.musicColor else media.color.value
+            val musicEffect = maxOf(media.presence.value * .10f, scene.musicPulse * .12f)
+            if (scene.enabled) drawRect(musicTint, alpha = musicEffect * amount)
             val panel = if (scene.enabled) scene.panel?.value ?: 0f else 0f
             drawRect(Color.Black, alpha = maxOf(scene.search * .045f, panel * .08f) * amount)
             if (scene.light > .001f) withTransform({

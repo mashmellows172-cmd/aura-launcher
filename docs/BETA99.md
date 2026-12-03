@@ -12,3 +12,7 @@ Compilación y lint correctos en 9 min 15 s con 0 errores, 56 advertencias y 3 a
 ## Firma y actualización
 
 AAPT confirmó el paquete `dev.senda.launcher.local`, versión 0.68.1-beta99 y código 99. SHA-256 local `80c0013ca3a10da251d88a298b9904d3d683f3847fb1fb97176d33ae0a54e77c`. El certificado del candidato empieza por `2eb417c5` y el de beta97 instalada por `915f891c`. Los almacenes de desarrollo comprobados en este equipo no proporcionaron la firma de Aura Local. Beta97 sigue instalada. La validación de beta99 en el teléfono requiere compilar o firmar desde el entorno que actualizó beta97.
+
+## Integración del beta99 de main
+
+El 19 de noviembre de 2026, `main` publicó otra candidata con el mismo código 99 (`0.69.0-beta99`): fondo y partículas reactivos a la música, matiz del álbum, `Ps4ArtStorage` con caché local de arte y placa procedural de reserva, además de gestos rápidos para Quick Menu, Media Panel y Status Center. Esa variante era distinta de la corrección de carátula documentada arriba. El 3 de diciembre de 2026, su código y recursos se integran en beta117, respetando las mejoras posteriores de la línea beta100–beta116.
