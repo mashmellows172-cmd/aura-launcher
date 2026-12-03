@@ -16,8 +16,8 @@ android {
         manifestPlaceholders["auraAppLabel"] = "@string/app_name"
         manifestPlaceholders["auraMediaLabel"] = "Aura · Reproducción multimedia"
         manifestPlaceholders["auraGestureLabel"] = "@string/notification_shortcut_label"
-        versionCode = 117
-        versionName = "0.83.0-beta117"
+        versionCode = 118
+        versionName = "0.84.0-beta118"
     }
 
     buildTypes {

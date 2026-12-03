@@ -52,6 +52,8 @@ internal class Ps4WallpaperMotion {
     private var pulseRemaining = 0f
     private var touch = 0f
     private var musicTime = 0f
+    private var musicUpdateElapsed = 0f
+    private var musicSpeed = 1f
     private var panelOwner: Any? = null
     private val wake = Channel<Unit>(Channel.CONFLATED)
 
@@ -94,6 +96,7 @@ internal class Ps4WallpaperMotion {
     fun applyMusicState(isPlaying: Boolean, speed: Float, accentColor: androidx.compose.ui.graphics.Color) {
         if (!enabled) return
         musicPlaying = isPlaying
+        musicSpeed = speed.takeIf { it.isFinite() }?.coerceIn(.5f, 2f) ?: 1f
         musicColor = accentColor
         wake.trySend(Unit)
     }
@@ -104,7 +107,8 @@ internal class Ps4WallpaperMotion {
     private fun reset() {
         pending = 0f; pressed = false; searchTarget = 0f; pulseRemaining = 0f
         drift = 0f; search = 0f; touch = 0f; light = 0f; lightY = .4f
-        musicPulse = 0f; musicPlaying = false; musicColor = androidx.compose.ui.graphics.Color.Unspecified; musicTime = 0f
+        musicPulse = 0f; musicPlaying = false; musicColor = androidx.compose.ui.graphics.Color.Unspecified
+        musicTime = 0f; musicUpdateElapsed = 0f; musicSpeed = 1f
         while (wake.tryReceive().isSuccess) { /* Discard hidden-screen events. */ }
     }
 
@@ -127,14 +131,22 @@ internal class Ps4WallpaperMotion {
                     pulseRemaining = (pulseRemaining - dt).coerceAtLeast(0f)
                     light = maxOf(touch * .6f, sin(PI.toFloat() * pulseRemaining / .4f) * .45f)
                     if (musicPlaying) {
-                        musicTime += dt * 3.2f
-                        val targetPulse = (sin(musicTime) * .5f + .5f)
-                        musicPulse += (targetPulse - musicPulse) * (1f - exp(-8f * dt))
+                        musicTime += dt * 3.2f * musicSpeed
+                        musicUpdateElapsed += dt
+                        // Keep the decorative signal smooth while avoiding redundant state writes above 60 Hz.
+                        if (musicUpdateElapsed >= 1f / 60f) {
+                            val musicDt = musicUpdateElapsed
+                            musicUpdateElapsed = 0f
+                            val targetPulse = (sin(musicTime) * .5f + .5f)
+                            musicPulse += (targetPulse - musicPulse) * (1f - exp(-8f * musicDt))
+                        }
                     } else if (musicPulse > .005f) {
+                        musicUpdateElapsed = 0f
                         musicPulse += (0f - musicPulse) * (1f - exp(-6f * dt))
                     } else {
                         musicPulse = 0f
                         musicTime = 0f
+                        musicUpdateElapsed = 0f
                     }
                     unsettled = abs(drift - targetDrift) > .001f || abs(targetDrift) > .001f ||
                         abs(searchTarget - search) > .001f || abs((if (pressed) 1f else 0f) - touch) > .001f ||

@@ -4,7 +4,7 @@ Entrada única para Codex, DeepSeek Harness, Antigravity/Gemini y OpenCode. Repo
 
 ## Fuente vigente
 
-Checkpoint actual: `main`, beta117 candidata integrada el 3 de diciembre de 2026 y sincronizada con GitHub desde este equipo principal. [Ficha BETA117](../BETA117.md). Se unificaron beta100–beta116 con los cambios recuperados de beta99 en `origin/main`; `clean assembleBeta lintBeta -PauraSideBySide=true` pasó. Beta114 sigue instalada; beta117 paralela no instalada. El usuario establece `main` como única rama activa de trabajo. Ramas remotas antiguas se conservan como historia, no como líneas activas.
+Checkpoint local actual: rama `main`, beta118 en curso. [Ficha BETA118](../BETA118.md). beta100–beta116 ya se integraron con los cambios de beta99 en `origin/main`; beta117 compiló correctamente. El push está pendiente: Git Credential Manager solicita sesión de navegador en este equipo. El usuario establece `main` como única rama activa de trabajo; ramas históricas remotas se conservan, sin crear nuevas ramas de trabajo.
 
 Para asignar trabajo nuevo, consulta STATE.json y confirma el SHA y la rama de integración indicada antes de empezar. Cada entrega queda en su rama de GitHub con un informe que indique commits, comprobaciones y pendientes. El coordinador consolida los resultados aceptados por PR y actualiza la continuidad.
 

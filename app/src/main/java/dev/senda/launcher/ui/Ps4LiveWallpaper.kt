@@ -129,17 +129,6 @@ internal fun Ps4Wallpaper(reduced: Boolean, modifier: Modifier = Modifier, listS
         val ribbons=List(3) { ConsoleRibbon(it).apply { update(size.width,size.height,.7f,0f) } }
         val glass=Brush.linearGradient(listOf(Color(0xFF0055D9).copy(alpha=.04f),Color(0xFF137EFF).copy(alpha=.12f),Color(0xFF2FCBFF).copy(alpha=.23f),Color(0xFF0070D1).copy(alpha=.04f)),start=Offset(0f,size.height*.9f),end=Offset(size.width,size.height*.1f))
         val edge=Brush.horizontalGradient(listOf(Color.Transparent,Color(0xFF008CFF),Color(0xFF9DEEFF),Color(0xFF0070D1).copy(alpha=.1f)))
-        val musicPulse = scene?.musicPulse ?: 0f
-        val musicAccent = if (scene?.musicColor != null && scene.musicColor != Color.Unspecified) scene.musicColor else media.color.value
-        val musicBoost = maxOf(media.presence.value, musicPulse)
-        val dynamicEdge = if (musicBoost > 0f) {
-            Brush.horizontalGradient(listOf(
-                Color.Transparent,
-                Color(0xFF008CFF),
-                androidx.compose.ui.graphics.lerp(Color(0xFF9DEEFF), musicAccent, musicBoost * .70f),
-                Color(0xFF0070D1).copy(alpha = .1f)
-            ))
-        } else edge
         val glowStrokes=listOf(Stroke(9.dp.toPx()),Stroke(3.dp.toPx()))
         val hairline=Stroke(.65.dp.toPx())
         val foregroundShade=Brush.horizontalGradient(
@@ -152,13 +141,22 @@ internal fun Ps4Wallpaper(reduced: Boolean, modifier: Modifier = Modifier, listS
             drawRect(atmosphere)
             val time=.7f
             val drift=0f
+            // Read changing music state during drawing so drawWithCache can retain paths and brushes.
+            val musicPulse = scene?.musicPulse ?: 0f
+            val musicColor = scene?.musicColor ?: Color.Unspecified
+            val musicAccent = if (musicColor != Color.Unspecified) musicColor else media.color.value
+            val musicBoost = maxOf(media.presence.value, musicPulse).coerceIn(0f, 1f)
+            val musicTint = androidx.compose.ui.graphics.lerp(Color(0xFF9DEEFF), musicAccent, musicBoost * .70f)
             ribbons.forEachIndexed { band, ribbon ->
                 val layerAlpha = when (band) { 0 -> .52f; 1 -> .78f; else -> .98f }
                 drawPath(ribbon.fill,glass,alpha=layerAlpha*decorationStrength)
                 if (!constrained.value) glowStrokes.forEachIndexed { index, stroke ->
-                    drawPath(ribbon.crest,dynamicEdge,alpha=(.05f + band * .018f + index*.03f)*decorationStrength,style=stroke)
+                    drawPath(ribbon.crest,edge,alpha=(.05f + band * .018f + index*.03f)*decorationStrength,style=stroke)
                 }
-                drawPath(ribbon.crest,dynamicEdge,alpha=(.26f + band * .12f)*decorationStrength,style=hairline)
+                drawPath(ribbon.crest,edge,alpha=(.26f + band * .12f)*decorationStrength,style=hairline)
+                if (musicBoost > .001f) {
+                    drawPath(ribbon.crest,musicTint,alpha=musicBoost*.32f*decorationStrength,style=hairline)
+                }
             }
             // Motes are drawn only as a response to focus/touch; no idle particle loop.
             repeat(if (constrained.value) 0 else 14) { index ->

@@ -342,7 +342,7 @@
       "githubBranchPublished": true
     }
   ],
-  "latestCheckpoint": "Beta117 0.83.0/code117 integrado desde beta116 y origin/main beta99 el 3-dic-2026. clean assembleBeta lintBeta -PauraSideBySide=true BUILD SUCCESSFUL; 0 errores, 64 advertencias, 4 avisos. APK dev.senda.launcher.local, 16,122,141 bytes, SHA-256 73F307A82EF8D6E914439CBB944CC1914682623D0C491126EB12E48A832B39F9; certificado 6caf34464b7712452473885d5258e5273e2d0ef3ff2f6ae35f94db90268aa3f0. No instalada; beta114 permanece. Rama principal única de trabajo main desde equipo principal, publicada en GitHub. Ver docs/BETA117.md.",
+  "latestCheckpoint": "Beta118 0.84.0/code118 compilada localmente en main. clean assembleBeta lintBeta -PauraSideBySide=true BUILD SUCCESSFUL en 4m10s; 0 errores, 64 advertencias, 4 avisos. APK dev.senda.launcher.local 16,122,141 bytes, SHA-256 E51388DF4A4CDAD5D2E7BD57CC2FDEE86B8E5E4AF3CDFC9261B17E99271C986C; certificado 6caf34464b7712452473885d5258e5273e2d0ef3ff2f6ae35f94db90268aa3f0. git diff --check correcto. No instalada ni medida físicamente. Push bloqueado hasta autenticación GitHub local. Beta114 sigue instalada. Véase docs/BETA118.md.",
   "checkpointBranch": "main",
   "currentUserQuotaPolicy": {
     "stopAtPercent": 90,
@@ -353,8 +353,8 @@
     "dailyQuotaAvailable": false
   },
   "deliveryBranch": "main",
-  "candidateVersion": "0.83.0-beta117",
-  "delivery": "single-main-branch",
+  "candidateVersion": "0.84.0-beta118",
+  "delivery": "single-main-branch-push-pending-github-auth",
   "integratedSources": [
     "5a7637e7d489dcde3c0ed1c85ee9de0bafee1617",
     "3f8869588d4994c87724960092211926957f10b9"
