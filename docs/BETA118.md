@@ -37,11 +37,10 @@ Base: beta117 integrada localmente en `main`
 - ADB confirmó `Success`; `dumpsys package` informa versión 118/código 118 en `dev.senda.launcher.local118`, usuario Android 0. El hash SHA-256 del APK extraído del teléfono coincide con el APK local.
 - Beta114 sigue instalada en `dev.senda.launcher.debug`, versión 114/código 114. Beta97 `dev.senda.launcher.local` permanece instalada en el usuario Android 10; su firma incompatible impidió actualizarla desde el usuario 0. No se desinstaló ninguna app.
 - La reducción de invalidaciones se deduce de dónde se leen los estados en Compose. La captura es una revisión estática; no se ha medido consumo de CPU, GPU, energía ni fluidez en el Motorola.
-- Publicación de `main` a GitHub pendiente de iniciar sesión de GitHub/Git Credential Manager en este equipo. No incluir credenciales en el repositorio.
+- Commit final `bf7df3b` publicado en `main` de GitHub. No incluir credenciales en el repositorio.
 
 ## Pendientes
 
 - Obtener captura sin PiP mediante una sesión limpia del usuario; revisar densidad/jerarquía del Inicio en pantallas pequeñas y tamaños de fuente grandes.
 - Revisar en movimiento el tinte del fondo al cambiar de carátula y la cadencia con reproducción a velocidad normal, lenta y rápida.
 - Medir fluidez y consumo en Motorola. No cambiar el Inicio predeterminado sin autorización específica.
-- Publicar `main` al completar la autenticación GitHub local.
