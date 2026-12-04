@@ -199,6 +199,7 @@ internal fun QuickCenterButton(
     swipeUpLabel: String = "Buscar apps",
     onSwipeUp: ((Rect?) -> Unit)? = null,
     onConfigure: (() -> Unit)? = null,
+    compact: Boolean = false,
     onClick: (Rect?) -> Unit,
 ) {
     val contrast = LocalAppearance.current.highContrast
@@ -208,7 +209,7 @@ internal fun QuickCenterButton(
     val latestSwipe by rememberUpdatedState(onSwipeUp)
     val swipeDistance = with(LocalDensity.current) { 32.dp.toPx() }
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp)
+        modifier = Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 6.dp, bottom = if (compact) 4.dp else 8.dp)
             .heightIn(min = 48.dp).onGloballyPositioned { coordinates ->
                 val point = coordinates.positionOnScreen()
                 bounds = if (point.x.isFinite() && point.y.isFinite()) Rect(point,
@@ -237,15 +238,16 @@ internal fun QuickCenterButton(
                 }
             },
         shape = quickPanelShape(),
-        border = BorderStroke(1.5.dp, if (contrast) MaterialTheme.colorScheme.outline else focusBorder),
+        border = BorderStroke(if (compact) 1.dp else 1.5.dp, if (contrast) MaterialTheme.colorScheme.outline else focusBorder.copy(alpha = if (compact) .58f else 1f)),
         color = Color.Transparent,
         contentColor = if (contrast) MaterialTheme.colorScheme.onBackground else quickInk,
     ) {
-        Row(Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        Row(Modifier.padding(horizontal = if (compact) 16.dp else 20.dp, vertical = if (compact) 6.dp else 10.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-            ThemeSystemIcon(icon, activeQuickTheme)
-            Spacer(Modifier.width(10.dp))
-            Text(label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            ThemeSystemIcon(icon, activeQuickTheme, Modifier.size(if (compact) 18.dp else 24.dp))
+            Spacer(Modifier.width(if (compact) 8.dp else 10.dp))
+            Text(label, style = if (compact) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

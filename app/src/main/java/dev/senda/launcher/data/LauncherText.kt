@@ -9,6 +9,9 @@ internal fun normalizeSearchText(value: String, locale: Locale = Locale.getDefau
     .normalize(value.trim().lowercase(locale), Normalizer.Form.NFD)
     .replace(SEARCH_MARKS, "")
 
+internal fun normalizedAppLabels(apps: List<LaunchableApp>, locale: Locale): Map<String, String> =
+    apps.associate { it.packageName to normalizeSearchText(it.label, locale) }
+
 internal fun imageSampleSize(width: Int, height: Int, maxEdge: Int): Int {
     require(maxEdge > 0)
     var sample = 1

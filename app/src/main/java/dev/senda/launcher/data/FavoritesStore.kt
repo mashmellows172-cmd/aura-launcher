@@ -95,6 +95,7 @@ class FavoritesStore(private val context: Context) {
 
     private val hiddenPackagesKey = stringPreferencesKey("hidden_packages")
     private val themeKey = stringPreferencesKey("launcher_theme")
+    private val ps5AestheticMigrationKey = booleanPreferencesKey("sony_ps5_aesthetic_v2_applied")
     private val wallpaperPrefix = "skin_wallpaper_"
     private val motionKey = stringPreferencesKey("visual_motion")
     private val ps4ListProfileKey = stringPreferencesKey("ps4_list_profile")
@@ -108,6 +109,19 @@ class FavoritesStore(private val context: Context) {
     private val railBubbleSizeKey = intPreferencesKey("rail_bubble_size")
     private val railBubbleHoldKey = intPreferencesKey("rail_bubble_hold_ms")
     private val weatherPackageKey = stringPreferencesKey("weather_app_package")
+
+    /** Apply the user's requested PS5 direction once to an active legacy PS4 palette. */
+    suspend fun applyRequestedPs5Aesthetic() {
+        store.edit { preferences ->
+            if (preferences[themeKey] == LauncherTheme.PS4.name && preferences[ps5AestheticMigrationKey] != true) {
+                val paletteKey = stringPreferencesKey("skin_ps4_palette_${LauncherTheme.PS4.name}")
+                if (preferences[paletteKey] == null || preferences[paletteKey] == Ps4Palette.CLASSIC.name) {
+                    preferences[paletteKey] = Ps4Palette.MIDNIGHT.name
+                }
+                preferences[ps5AestheticMigrationKey] = true
+            }
+        }
+    }
 
     val retroEnabled: Flow<Map<String, Boolean>> = store.data.map { prefs ->
         RetroAssets.themes.associateWith { prefs[booleanPreferencesKey("retro_assets_$it")] ?: false }
@@ -164,7 +178,7 @@ class FavoritesStore(private val context: Context) {
             ShapeChoice.entries.firstOrNull { it.name == prefs[stringPreferencesKey("skin_shape_${theme.name}")] } ?: ShapeChoice.DEFAULT,
             IconTreatment.entries.firstOrNull { it.name == prefs[stringPreferencesKey("skin_icons_${theme.name}")] } ?: IconTreatment.AUTO,
             (prefs[intPreferencesKey("skin_dim_${theme.name}")] ?: 64).coerceIn(60, 90),
-            Ps4Palette.entries.firstOrNull { it.name == prefs[stringPreferencesKey("skin_ps4_palette_${theme.name}")] } ?: Ps4Palette.CLASSIC,
+            Ps4Palette.entries.firstOrNull { it.name == prefs[stringPreferencesKey("skin_ps4_palette_${theme.name}")] } ?: Ps4Palette.MIDNIGHT,
             if (theme == LauncherTheme.PS4) (prefs[intPreferencesKey("ps4_accent_intensity")] ?: 100).coerceIn(0, 100) else 100)
     } }
     suspend fun setHeaderSettings(value: HeaderSettings) { store.edit {

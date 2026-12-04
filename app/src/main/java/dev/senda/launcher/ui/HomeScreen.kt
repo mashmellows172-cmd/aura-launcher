@@ -168,9 +168,11 @@ import dev.senda.launcher.data.VisualSettings
 import dev.senda.launcher.data.activePs4ListProfile
 import dev.senda.launcher.data.moveListItem
 import dev.senda.launcher.data.normalizeSearchText
+import dev.senda.launcher.data.normalizedAppLabels
 import dev.senda.launcher.data.sectionLetterFor
 import androidx.compose.foundation.layout.widthIn
 import dev.senda.launcher.ui.theme.LocalRetroStyle
+import dev.senda.launcher.ui.theme.LocalPs4Palette
 import dev.senda.launcher.ui.theme.LocalIconTreatment
 import dev.senda.launcher.ui.theme.RetroClock
 import dev.senda.launcher.ui.theme.themeReveal
@@ -409,7 +411,7 @@ fun HomeScreen(
         state.apps.filterNot { it.packageName in state.hiddenPackages }
     }
     val searchLabels = remember(visibleApps, locale) {
-        visibleApps.associate { it.packageName to normalizeSearchText(it.label, locale) }
+        normalizedAppLabels(visibleApps, locale)
     }
     val filteredApps = remember(visibleApps, searchLabels, query, locale, gamesOnly, browsingApps) {
         val normalized = normalizeSearchText(query, locale)
@@ -639,8 +641,8 @@ fun HomeScreen(
         Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
 
         if (!isDefaultHome) {
-            DefaultHomeCard(onChooseHome)
-            Spacer(Modifier.height(14.dp))
+            DefaultHomeNotice(state.theme, onChooseHome)
+            Spacer(Modifier.height(6.dp))
         }
 
         ThemedSearchField(
@@ -836,6 +838,7 @@ fun HomeScreen(
                     swipeUpLabel = launcherButtonActionLabel(launcherButtonConfig.swipeUpAction, state.apps),
                     onSwipeUp = { runButtonAction(launcherButtonConfig.swipeUpAction, it) },
                     onConfigure = { showLauncherButtonSettings = true },
+                    compact = true,
                 ) { runButtonAction(launcherButtonConfig.tapAction, it) }
             }
         }
@@ -1233,15 +1236,15 @@ internal fun Header(
                         .then(if (compactOnScroll) Modifier.clearAndSetSemantics {} else Modifier)
                         .padding(start = 8.dp, top = 3.dp, bottom = 3.dp)) {
                         Text("Aura", fontWeight = FontWeight.Light, fontSize = 18.sp)
-                        if (showMotivationalHeader) {
+                        if (LocalPs4Palette.current != dev.senda.launcher.data.Ps4Palette.MIDNIGHT && showMotivationalHeader) {
                             val message = remember(theme, today, clockTime) {
                                 dev.senda.launcher.data.MotivationalCatalog.phraseFor(theme)
                             }
                             ThemedHeaderCaption(theme, message, motionReduced || !android.animation.ValueAnimator.areAnimatorsEnabled())
-                        } else Text("Inicio", style = MaterialTheme.typography.labelSmall,
+                        } else if (LocalPs4Palette.current != dev.senda.launcher.data.Ps4Palette.MIDNIGHT) Text("Inicio", style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    if (ps4Activity.launches > 0) {
+                    if (ps4Activity.launches > 0 && LocalPs4Palette.current != dev.senda.launcher.data.Ps4Palette.MIDNIGHT) {
                         Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(3.dp))
                             .clickable(enabled = !preview) { soundFeedback.play(SoundEvent.MENU); trophiesShown = true }
                             .semantics { contentDescription = "Sala de trofeos de Aura. Nivel ${ps4Activity.tier}, ${ps4Activity.launches} aperturas registradas" }
@@ -1511,22 +1514,21 @@ private fun HiddenAppsDialog(
 }
 
 @Composable
-private fun DefaultHomeCard(onChooseHome: () -> Unit) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant),
-        shape = if (LocalIndustrialStyle.current.enabled) RoundedCornerShape(IndustrialTokens.radius) else MaterialTheme.shapes.large,
+private fun DefaultHomeNotice(theme: LauncherTheme, onChooseHome: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(MaterialTheme.shapes.small)
+            .clickable(role = Role.Button, onClickLabel = "Elegir Aura como inicio", onClick = onChooseHome)
+            .semantics { contentDescription = "Aura no es el inicio predeterminado. Elegir Aura como inicio" }
+            .padding(horizontal = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 12.dp, bottom = 12.dp, end = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Column(Modifier.weight(1f).padding(end = 8.dp)) {
-                Text("Usa Aura Launcher como inicio", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
-                Text("Elige esta app en el diálogo del sistema.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            TextButton(onClick = onChooseHome) { Text("Elegir") }
-        }
+        ThemeSystemIcon("home", theme, Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text("Aura no es el inicio predeterminado", Modifier.weight(1f),
+            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.width(8.dp))
+        Text("Elegir", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
     }
 }
 
@@ -1583,7 +1585,9 @@ internal fun AppSections(
     ) {
         if (!catalogue && dashboardBlocks(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES).isNotEmpty()) item(key="dashboard-before", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES,onCalendarPermission) }
         if (!catalogue && skinName == LauncherTheme.PS4.name) {
-            allApps.firstOrNull { it.component.flattenToString() == dashboardState.lastLaunchedComponent }?.let { app ->
+            allApps.firstOrNull {
+                it.component.flattenToString() == dashboardState.lastLaunchedComponent && it.packageName !in favoritePackages
+            }?.let { app ->
                 item(key = "recent-heading", contentType = "heading") { SectionHeading("Continuar", 1, LauncherTheme.PS4) }
                 item(key = "recent-app", contentType = "app") {
                     AppRow(app, isFavorite = app.packageName in favoritePackages, skinName = skinName,
@@ -1602,9 +1606,20 @@ internal fun AppSections(
         }
         if (!catalogue && dashboardBlocks(dashboardState,widgetController,BlockAnchor.AFTER_FAVORITES).isNotEmpty()) item(key="dashboard-after", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.AFTER_FAVORITES,onCalendarPermission) }
         if (!catalogue && favoriteApps.isEmpty()) item(key = "choose-favorites") {
-            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp)) {
-                Text("Tus apps a un toque", style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = onManageFavorites) { Text("Elegir favoritas") }
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text(
+                    "Añade tus favoritas",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = onManageFavorites,
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) { Text("Elegir") }
             }
         }
         if (catalogue) {

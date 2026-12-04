@@ -87,10 +87,10 @@ fun HomeInformation(state: HomeUiState, onCalendarPermission: () -> Unit, block:
     if (entries.isNotEmpty()) {
         if (androidx.compose.ui.platform.LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(HomeToolsSize.gap)) {
-                entries.forEach { (kind,text,action) -> InformationCard(kind.label,text,kind,action,Modifier.weight(1f),blockStyle?:BlockStyle(BlockAnchor.HEADER)) }
+                entries.forEach { (kind,text,action) -> InformationCard(kind.label,text,kind,action,Modifier.weight(1f),blockStyle?:BlockStyle(BlockAnchor.HEADER),compact=true) }
             }
         } else Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(HomeToolsSize.gap)) {
-            entries.forEach { (kind,text,action) -> InformationCard(kind.label,text,kind,action,Modifier.fillMaxWidth(),blockStyle?:BlockStyle(BlockAnchor.HEADER)) }
+            entries.forEach { (kind,text,action) -> InformationCard(kind.label,text,kind,action,Modifier.fillMaxWidth(),blockStyle?:BlockStyle(BlockAnchor.HEADER),compact=true) }
         }
     }
 }
@@ -187,6 +187,12 @@ private fun SettingToggle(label: String, checked: Boolean, onChange: (Boolean) -
 @Composable
 private fun GestureActionDialog(direction: GestureDirection, apps: List<LaunchableApp>, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
     var query by remember { mutableStateOf("") }
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
+    val searchLabels = remember(apps, locale) { normalizedAppLabels(apps, locale) }
+    val normalizedQuery = remember(query, locale) { normalizeSearchText(query, locale) }
+    val filteredApps = remember(apps, searchLabels, normalizedQuery) {
+        apps.filter { searchLabels[it.packageName].orEmpty().contains(normalizedQuery) }
+    }
     AuraAlertDialog(onDismissRequest = onDismiss, title = { Text("Gesto: ${direction.label}") }, text = {
         Column {
             OutlinedTextField(query, { query = it }, label = { Text("Buscar aplicación") }, singleLine = true)
@@ -197,7 +203,7 @@ private fun GestureActionDialog(direction: GestureDirection, apps: List<Launchab
                 item { TextButton(onClick = { onSelect("QUICK_MENU") }) { Text("Menú Rápido (PS4)") } }
                 item { TextButton(onClick = { onSelect("MEDIA_PANEL") }) { Text("Controles multimedia") } }
                 item { TextButton(onClick = { onSelect("STATUS_CENTER") }) { Text("Centro de estado") } }
-                items(apps.filter { normalizeSearchText(it.label, Locale.getDefault()).contains(normalizeSearchText(query, Locale.getDefault())) }, key = { it.packageName }) { app ->
+                items(filteredApps, key = { it.packageName }) { app ->
                     TextButton(onClick = { onSelect("APP:${app.packageName}") }, modifier = Modifier.fillMaxWidth()) { Text(app.label, Modifier.fillMaxWidth(), maxLines = 1, overflow = TextOverflow.Ellipsis) }
                 }
             }

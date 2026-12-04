@@ -51,7 +51,7 @@ enum class Ps4Palette(val label: String, val description: String) {
     WHITE("Portátil · Vita/Play", "Azul LiveArea, placas brillantes y tipografía ligera."),
 }
 
-data class ThemeFinish(val accent: AccentChoice = AccentChoice.DEFAULT, val shape: ShapeChoice = ShapeChoice.DEFAULT, val icons: IconTreatment = IconTreatment.AUTO, val wallpaperDim: Int = 64, val ps4Palette: Ps4Palette = Ps4Palette.CLASSIC, val ps4AccentIntensity: Int = 100)
+data class ThemeFinish(val accent: AccentChoice = AccentChoice.DEFAULT, val shape: ShapeChoice = ShapeChoice.DEFAULT, val icons: IconTreatment = IconTreatment.AUTO, val wallpaperDim: Int = 64, val ps4Palette: Ps4Palette = Ps4Palette.MIDNIGHT, val ps4AccentIntensity: Int = 100)
 
 /** Optional double tap; accessibility permission is never granted by this preference. */
 enum class LockGesture(val label: String) {

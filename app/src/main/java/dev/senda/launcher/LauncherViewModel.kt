@@ -112,6 +112,15 @@ class LauncherViewModel(application: Application) : AndroidViewModel(application
     }
 
     init {
+        viewModelScope.launch {
+            favoritesStore.applyRequestedPs5Aesthetic()
+            val active = variantDao.activeOnce()?.takeIf { it.payloadVersion == 1 }
+            val snapshot = active?.let { runCatching { dev.senda.launcher.themeeditor.ThemeSnapshot.parse(it.snapshotJson) }.getOrNull() }
+            if (active != null && snapshot?.theme == LauncherTheme.PS4.name && snapshot.ps4Palette == Ps4Palette.CLASSIC.name) {
+                val updated = snapshot.copy(ps4Palette = Ps4Palette.MIDNIGHT.name)
+                variantDao.save(active.copy(snapshotJson = updated.json(), updatedAt = System.currentTimeMillis()))
+            }
+        }
         ContextCompat.registerReceiver(application, packageReceiver, IntentFilter().apply {
             addAction(Intent.ACTION_PACKAGE_ADDED)
             addAction(Intent.ACTION_PACKAGE_REMOVED)

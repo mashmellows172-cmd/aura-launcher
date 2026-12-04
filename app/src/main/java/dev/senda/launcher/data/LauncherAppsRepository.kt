@@ -40,9 +40,10 @@ class LauncherAppsRepository(context: Context) {
 
         val collator = Collator.getInstance(Locale.getDefault())
         activities.asSequence()
-            .filter { it.activityInfo?.packageName != appContext.packageName }
+            .filter { it.activityInfo?.packageName?.let { packageName -> packageName != appContext.packageName } == true }
+            // Package metadata is fetched below; collapse launcher aliases before the Binder call.
+            .distinctBy { it.activityInfo?.packageName }
             .mapNotNull(::toLaunchableApp)
-            .distinctBy(LaunchableApp::packageName)
             .sortedWith { first, second -> collator.compare(first.label, second.label) }
             .toList()
     }

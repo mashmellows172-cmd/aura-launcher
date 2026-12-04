@@ -5,7 +5,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
 import dev.senda.launcher.data.Ps4Palette
 
-val LocalPs4Palette = staticCompositionLocalOf { Ps4Palette.CLASSIC }
+val LocalPs4Palette = staticCompositionLocalOf { Ps4Palette.MIDNIGHT }
 internal data class Ps4PaletteColors(
     val top: Color, val middle: Color, val bottom: Color, val ink: Color, val muted: Color,
     val surface: Color, val raised: Color, val accent: Color,

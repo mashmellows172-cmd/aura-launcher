@@ -34,8 +34,10 @@ internal fun HistoricalProfile?.chromeShape(): Shape = when (this?.material) {
 
 @Composable
 internal fun ThemedSectionHeading(title: String, count: Int, theme: LauncherTheme) {
-    val profile = historicalProfile(theme)?.withPs4Palette(dev.senda.launcher.ui.theme.LocalPs4Palette.current).takeUnless { dev.senda.launcher.data.LocalAppearance.current.highContrast }
+    val palette = dev.senda.launcher.ui.theme.LocalPs4Palette.current
+    val profile = historicalProfile(theme)?.withPs4Palette(palette).takeUnless { dev.senda.launcher.data.LocalAppearance.current.highContrast }
     val console = theme == LauncherTheme.PS4 && profile != null
+    val midnight = console && palette == dev.senda.launcher.data.Ps4Palette.MIDNIGHT
     val accent = MaterialTheme.colorScheme.primary
     val frame = MaterialTheme.colorScheme.outline.copy(alpha = .35f)
     Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 8.dp, bottom = 6.dp)
@@ -57,7 +59,8 @@ internal fun ThemedSectionHeading(title: String, count: Int, theme: LauncherThem
             }
         }.padding(bottom = 4.dp), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(if(console && title=="Tus favoritas") "Favoritas" else title, Modifier.weight(1f).padding(end = 8.dp), style = if(console) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
+        Text(if(console && title=="Tus favoritas") "Favoritas" else title, Modifier.weight(1f).padding(end = 8.dp),
+            style = if (midnight) MaterialTheme.typography.titleMedium else if(console) MaterialTheme.typography.headlineLarge else MaterialTheme.typography.titleMedium,
             fontWeight = if(console) when (LocalPs4Palette.current) {
                 dev.senda.launcher.data.Ps4Palette.CLASSIC -> FontWeight.Light
                 dev.senda.launcher.data.Ps4Palette.MIDNIGHT -> FontWeight.Medium

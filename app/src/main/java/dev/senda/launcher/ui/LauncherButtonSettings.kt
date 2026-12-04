@@ -13,6 +13,7 @@ import androidx.compose.ui.unit.dp
 import dev.senda.launcher.data.BackupExtras
 import dev.senda.launcher.data.LaunchableApp
 import dev.senda.launcher.data.normalizeSearchText
+import dev.senda.launcher.data.normalizedAppLabels
 import androidx.compose.ui.platform.LocalConfiguration
 
 internal data class LauncherButtonConfig(
@@ -72,7 +73,11 @@ internal fun LauncherButtonSettings(
             query = ""
         }
         val locale = LocalConfiguration.current.locales[0]
-        val filtered = apps.filter { normalizeSearchText(it.label, locale).contains(normalizeSearchText(query, locale)) }
+        val searchLabels = remember(apps, locale) { normalizedAppLabels(apps, locale) }
+        val normalizedQuery = remember(query, locale) { normalizeSearchText(query, locale) }
+        val filtered = remember(apps, searchLabels, normalizedQuery) {
+            apps.filter { searchLabels[it.packageName].orEmpty().contains(normalizedQuery) }
+        }
         AuraAlertDialog(onDismissRequest = { editingSwipe = null; query = "" },
             title = { Text(if (swipe) "Deslizar arriba" else "Al tocar") }, text = {
                 Column {
