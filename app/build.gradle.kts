@@ -40,11 +40,14 @@ android {
         create("beta") {
             initWith(getByName("release"))
             val sideBySide = providers.gradleProperty("auraSideBySide").orNull == "true"
-            applicationIdSuffix = if (sideBySide) ".local" else ".debug"
+            val sideBySideSuffix = providers.gradleProperty("auraSideBySideSuffix").orNull
+                ?.takeIf { it.matches(Regex("\\.[A-Za-z][A-Za-z0-9_]*")) } ?: ".local"
+            applicationIdSuffix = if (sideBySide) sideBySideSuffix else ".debug"
             if (sideBySide) {
-                manifestPlaceholders["auraAppLabel"] = "@string/app_name_local"
-                manifestPlaceholders["auraMediaLabel"] = "@string/media_service_label_local"
-                manifestPlaceholders["auraGestureLabel"] = "@string/notification_shortcut_label_local"
+                val local118 = sideBySideSuffix == ".local118"
+                manifestPlaceholders["auraAppLabel"] = if (local118) "@string/app_name_local_118" else "@string/app_name_local"
+                manifestPlaceholders["auraMediaLabel"] = if (local118) "@string/media_service_label_local_118" else "@string/media_service_label_local"
+                manifestPlaceholders["auraGestureLabel"] = if (local118) "@string/notification_shortcut_label_local_118" else "@string/notification_shortcut_label_local"
             }
             isDebuggable = false
             isMinifyEnabled = true

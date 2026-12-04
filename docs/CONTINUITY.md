@@ -1,6 +1,6 @@
 # Continuidad del proyecto
 
-Beta118 candidata local, 3 de diciembre de 2026, rama `main`. 0.84.0-beta118, código 118. El fondo PS4 evita reconstruir rutas y brochas al cambiar el pulso musical, limita las escrituras de estado a un máximo de 60 Hz y aplica velocidad real de reproducción. `clean assembleBeta lintBeta -PauraSideBySide=true`: BUILD SUCCESSFUL en 4m10s; 0 errores, 64 advertencias y 4 avisos. Paquete, firma y hash verificados; `git diff --check` correcto. Sin instalar ni medir en dispositivo. Push bloqueado hasta iniciar sesión GitHub en este equipo. [Ficha](BETA118.md).
+Beta118 instalada el 3 de diciembre de 2026 como `dev.senda.launcher.local118` en usuario Android 0. 0.84.0-beta118, código 118. Conserva beta114 (`.debug`) y beta97 `.local` del usuario secundario; no se desinstaló nada. Build/lint final: 0 errores, 67 advertencias y 4 avisos. Firma y hash del APK instalado verificados. No abrir/revisar visualmente ni medir rendimiento todavía. Push de `main` pendiente de iniciar sesión GitHub en este equipo. [Ficha](BETA118.md).
 
 Beta117 integrada localmente el 3 de diciembre de 2026. `clean assembleBeta lintBeta -PauraSideBySide=true` correcto en 3m44s; 0 errores, 64 advertencias, 4 avisos; APK, certificado y hash verificados. `dev.senda.launcher.local` permite revisar beta117 conservando beta114. No instalada; exportar respaldo antes de migrar y validar en Motorola. Push de main pendiente de iniciar sesión de GitHub en este equipo. [Ficha](BETA117.md).
 

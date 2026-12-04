@@ -14,17 +14,19 @@ Base: beta117 integrada localmente en `main`
 ## Validación y límites
 
 - `clean assembleBeta lintBeta -PauraSideBySide=true --no-daemon`: `BUILD SUCCESSFUL` en 4m10s. Lint: 0 errores, 64 advertencias y 4 avisos. No se ejecutaron suites automáticas.
-- AAPT confirma `dev.senda.launcher.local`, `0.84.0-beta118`, código 118.
-- APK: 16,122,141 bytes; SHA-256 `E51388DF4A4CDAD5D2E7BD57CC2FDEE86B8E5E4AF3CDFC9261B17E99271C986C`.
+- Para evitar la firma incompatible con beta97 `.local` del perfil secundario (usuario Android 10), se añadió `-PauraSideBySideSuffix=.local118`. `assembleBeta lintBeta -PauraSideBySide=true '-PauraSideBySideSuffix=.local118' --no-daemon`: `BUILD SUCCESSFUL` en 2m51s. Lint: 0 errores, 67 advertencias y 4 avisos; aumento de 3 advertencias por revisar.
+- AAPT confirma `dev.senda.launcher.local118`, etiqueta `Aura Launcher Local beta118`, versión `0.84.0-beta118`, código 118.
+- APK instalado: 16,123,221 bytes; SHA-256 `066CB74549A3BE5EE70F4485B842CE508501125B354B0B290DF5A9B6D0BEB39C`.
 - Apksigner verifica certificado SHA-256 `6caf34464b7712452473885d5258e5273e2d0ef3ff2f6ae35f94db90268aa3f0`.
 - `git diff --check` pasó. La revisión es de código fuente; no implica medición de rendimiento en dispositivo.
 - No se añaden ni ejecutan suites automáticas.
-- No se ha instalado beta118. Beta114 continúa como opción estable; beta117 local tampoco se ha instalado.
+- ADB confirmó `Success`; `dumpsys package` informa versión 118/código 118 en `dev.senda.launcher.local118`, usuario Android 0. El hash SHA-256 del APK extraído del teléfono coincide con el APK local.
+- Beta114 sigue instalada en `dev.senda.launcher.debug`, versión 114/código 114. Beta97 `dev.senda.launcher.local` permanece instalada en el usuario Android 10; su firma incompatible impidió actualizarla desde el usuario 0. No se desinstaló ninguna app.
 - La reducción de invalidaciones se deduce de dónde se leen los estados en Compose. No se ha medido consumo de CPU, GPU, energía ni fluidez en el Motorola; esas métricas requieren una pasada física.
 - Publicación de `main` a GitHub pendiente de iniciar sesión de GitHub/Git Credential Manager en este equipo. No incluir credenciales en el repositorio.
 
 ## Pendientes
 
-- Revisar el diff final y sincronizar `main` al autenticarse en Git Credential Manager.
-- Verificar el tinte al cambiar de carátula y la cadencia con reproducción a velocidad normal, lenta y rápida.
-- Medir fluidez y consumo en Motorola después de exportar un respaldo de beta114; no cambiar el Inicio predeterminado sin autorización específica.
+- Revisar el tinte al cambiar de carátula y la cadencia con reproducción a velocidad normal, lenta y rápida.
+- Medir fluidez y consumo en Motorola; beta118 solo se instaló, no se abrió ni se probó visualmente. No cambiar el Inicio predeterminado sin autorización específica.
+- Publicar `main` al completar la autenticación GitHub local.
