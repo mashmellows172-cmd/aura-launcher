@@ -1592,7 +1592,7 @@ internal fun AppSections(
                 item(key = "recent-app", contentType = "app") {
                     AppRow(app, isFavorite = app.packageName in favoritePackages, skinName = skinName,
                         skinTitle = skinTitle, customIconUri = skinIcons["${skinName}_${app.packageName}"],
-                        listState = listState, visualSettings = visualSettings, rowKey = "recent-app",
+                        listState = listState, visualSettings = visualSettings, rowKey = "recent-app", compact = true,
                         onLaunch = { onLaunch(app) }, onToggleFavorite = { onToggleFavorite(app) },
                         onHide = { onHide(app) }, onChooseIcon = { onChooseIcon(app) },
                         onResetIcon = { onResetIcon(app) }, onLoadIcon = onLoadIcon)
@@ -1735,6 +1735,7 @@ private fun AppRow(
     listState: LazyListState? = null,
     visualSettings: VisualSettings = VisualSettings(),
     rowKey: String? = null,
+    compact: Boolean = false,
     onLaunch: () -> Unit,
     onToggleFavorite: () -> Unit,
     onHide: () -> Unit,
@@ -1803,7 +1804,7 @@ private fun AppRow(
     Row(
         modifier = modifier.fillMaxWidth()
             .appPopupGesture(enabled = !preview && popup != null) { popup?.invoke(app) }
-            .heightIn(min = if (console) maxOf(appearance.rowHeight, appearance.iconSize + 28).dp else appearance.rowHeight.dp)
+            .heightIn(min = if (console && compact) 52.dp else if (console) maxOf(appearance.rowHeight, appearance.iconSize + 28).dp else appearance.rowHeight.dp)
             .then(if (console) Modifier.ps4ListRowMotion(listState, rowKey, visualSettings) else Modifier.auraListMotion(listState, rowKey, visualSettings)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1831,11 +1832,11 @@ private fun AppRow(
                         if (skinName == LauncherTheme.PS4.name) { feedback.play(SoundEvent.MENU); openDetails() }
                         else actionsExpanded = true
                     }))
-                .padding(start = if(console)8.dp else 4.dp, top=if(console)8.dp else 0.dp, bottom=if(console)8.dp else 0.dp),
+                .padding(start = if(console)8.dp else 4.dp, top=if(console && !compact)8.dp else 0.dp, bottom=if(console && !compact)8.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (console) {
-                Box(Modifier.size((appearance.iconSize+12).dp)
+                Box(Modifier.size((if (compact) appearance.iconSize.coerceAtMost(42) else appearance.iconSize+12).dp)
                     .onGloballyPositioned { plateCoordinates = it }
                     .ps4TilePlate(),contentAlignment=Alignment.Center) {
                     AppIcon(app, customIconUri, onLoadIcon)
@@ -1846,12 +1847,12 @@ private fun AppRow(
                 text = app.label,
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyLarge,
-                fontSize = (if(console) appearance.textSize+4 else appearance.textSize).sp,
+                fontSize = (if(console) appearance.textSize + if (compact) 2 else 4 else appearance.textSize).sp,
                 fontWeight = if(console) FontWeight.Normal else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-                if (console) Text(if (centered) category else " ",
+                if (console && !compact) Text(if (centered) category else " ",
                     style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
