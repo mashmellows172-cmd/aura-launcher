@@ -3,9 +3,11 @@ package dev.senda.launcher.data
 import java.text.Normalizer
 import java.util.Locale
 
+private val SEARCH_MARKS = Regex("\\p{Mn}+")
+
 internal fun normalizeSearchText(value: String, locale: Locale = Locale.getDefault()): String = Normalizer
     .normalize(value.trim().lowercase(locale), Normalizer.Form.NFD)
-    .replace(Regex("\\p{Mn}+"), "")
+    .replace(SEARCH_MARKS, "")
 
 internal fun imageSampleSize(width: Int, height: Int, maxEdge: Int): Int {
     require(maxEdge > 0)

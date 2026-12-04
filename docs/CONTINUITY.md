@@ -1,6 +1,6 @@
 # Continuidad del proyecto
 
-Beta118 instalada el 3 de diciembre de 2026 como `dev.senda.launcher.local118` en usuario Android 0. 0.84.0-beta118, código 118. Conserva beta114 (`.debug`) y beta97 `.local` del usuario secundario; no se desinstaló nada. Build/lint final: 0 errores, 67 advertencias y 4 avisos. Firma y hash del APK instalado verificados. No abrir/revisar visualmente ni medir rendimiento todavía. Push de `main` pendiente de iniciar sesión GitHub en este equipo. [Ficha](BETA118.md).
+Beta118 instalada el 3 de diciembre de 2026 como `dev.senda.launcher.local118` en usuario Android 0. 0.84.0-beta118, código 118. Optimiza caché de geometría/cromas PS4 y búsqueda; conserva beta114 (`.debug`) y beta97 `.local` del usuario secundario, sin desinstalar nada. Build/lint final: SUCCESSFUL en 3m11s, 0 errores, 67 advertencias y 4 avisos. Firma y hash instalado verificados; apertura confirmada. Medición comparativa y prueba visual de animación pendientes. Push de `main` pendiente de sesión GitHub local. [Ficha](BETA118.md).
 
 Beta117 integrada localmente el 3 de diciembre de 2026. `clean assembleBeta lintBeta -PauraSideBySide=true` correcto en 3m44s; 0 errores, 64 advertencias, 4 avisos; APK, certificado y hash verificados. `dev.senda.launcher.local` permite revisar beta117 conservando beta114. No instalada; exportar respaldo antes de migrar y validar en Motorola. Push de main pendiente de iniciar sesión de GitHub en este equipo. [Ficha](BETA117.md).
 

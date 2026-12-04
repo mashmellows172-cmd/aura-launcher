@@ -408,11 +408,14 @@ fun HomeScreen(
     val visibleApps = remember(state.apps, state.hiddenPackages) {
         state.apps.filterNot { it.packageName in state.hiddenPackages }
     }
-    val filteredApps = remember(visibleApps, query, locale, gamesOnly, browsingApps) {
+    val searchLabels = remember(visibleApps, locale) {
+        visibleApps.associate { it.packageName to normalizeSearchText(it.label, locale) }
+    }
+    val filteredApps = remember(visibleApps, searchLabels, query, locale, gamesOnly, browsingApps) {
         val normalized = normalizeSearchText(query, locale)
         val games = if (gamesOnly && browsingApps) visibleApps.filter { it.category == android.content.pm.ApplicationInfo.CATEGORY_GAME } else visibleApps
         if (normalized.isBlank()) games
-        else games.filter { normalizeSearchText(it.label, locale).contains(normalized) }
+        else games.filter { searchLabels[it.packageName].orEmpty().contains(normalized) }
     }
     val favoriteApps = remember(visibleApps, state.favoritePackages) {
         val appsByPackage = visibleApps.associateBy(LaunchableApp::packageName)
@@ -426,7 +429,6 @@ fun HomeScreen(
         val collator = Collator.getInstance(locale)
         groups.keys.sortedWith { first, second -> collator.compare(first, second) }
     }
-
     BackHandler(enabled = true) {
         if (query.isNotEmpty() || searchFocused) searchInput = androidx.compose.ui.text.input.TextFieldValue()
         else if (browsingApps) {
@@ -1557,8 +1559,12 @@ internal fun AppSections(
     onManageFavorites: () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val collator = remember(locale) { Collator.getInstance(locale) }
     val theme = LauncherTheme.valueOf(skinName)
+    // Section lists depend only on app data and locale; do not sort every group on each screen recomposition.
+    val sortedGroups = remember(groups, locale) {
+        val collator = Collator.getInstance(locale)
+        groups.mapValues { (_, apps) -> apps.sortedWith { first, second -> collator.compare(first.label, second.label) } }
+    }
     val arrival = dev.senda.launcher.ui.theme.rememberClockChange(letterArrival.second.toString(), theme,
         visualSettings.reduceMotion || LocalAppearance.current.highContrast || LocalSystemPowerSaving.current ||
             (theme != LauncherTheme.PS4 && theme != LauncherTheme.XPERIA), durationMs = 400)
@@ -1618,7 +1624,7 @@ internal fun AppSections(
                     fontWeight = FontWeight.Bold,
                 )
             }
-            val sectionApps = groups[letter].orEmpty().sortedWith { a, b -> collator.compare(a.label, b.label) }
+            val sectionApps = sortedGroups[letter].orEmpty()
             items(sectionApps, key = { "all-${it.packageName}" }, contentType = { "app" }) { app ->
                 AppRow(
                     app,

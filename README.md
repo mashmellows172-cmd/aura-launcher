@@ -1,6 +1,6 @@
 # Aura Launcher
 
-Beta118 instalada el 3 de diciembre de 2026 como `dev.senda.launcher.local118`, sin quitar beta114 ni beta97 del usuario secundario. 0.84.0-beta118, código 118. Optimiza la caché del fondo PS4 y la cadencia musical. Build/lint: 0 errores, 67 advertencias y 4 avisos; el hash del APK instalado coincide. Revisión visual y de rendimiento pendiente. Push de `main` requiere sesión GitHub en este equipo. [BETA118](docs/BETA118.md).
+Beta118 instalada el 3 de diciembre de 2026 como `dev.senda.launcher.local118`, sin quitar beta114 ni beta97 del usuario secundario. 0.84.0-beta118, código 118. Optimiza caché de fondo, cadencia musical y búsqueda. Build/lint: BUILD SUCCESSFUL en 3m11s, 0 errores, 67 advertencias y 4 avisos; hash del APK instalado coincide y la app abrió. Medición de rendimiento pendiente. Push de `main` requiere sesión GitHub en este equipo. [BETA118](docs/BETA118.md).
 
 Beta117 candidata integrada localmente el 3 de diciembre de 2026. 0.83.0-beta117, código 117. Catálogo PS4 con filtros Android, actividad local y metadatos; recupera reactividad musical, arte dinámico y gestos de beta99. Variante paralela `dev.senda.launcher.local` conserva beta114. `clean assembleBeta lintBeta -PauraSideBySide=true` correcto en 3m44s: 0 errores, 64 advertencias y 4 avisos. Firma/hash verificados. No instalada; validación física pendiente. Rama única `main`; publicación GitHub requiere iniciar sesión de Git en este equipo. [BETA117](docs/BETA117.md).
 

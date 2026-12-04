@@ -342,7 +342,7 @@
       "githubBranchPublished": true
     }
   ],
-  "latestCheckpoint": "Beta118 0.84.0/code118 instalada el 3-dic-2026 como dev.senda.launcher.local118 en usuario Android 0; beta114 dev.senda.launcher.debug y beta97 dev.senda.launcher.local del usuario Android 10 permanecen. Build/lint final 0 errores, 67 advertencias, 4 avisos. APK 16,123,221 bytes, SHA-256 066CB74549A3BE5EE70F4485B842CE508501125B354B0B290DF5A9B6D0BEB39C; certificado 6caf34464b7712452473885d5258e5273e2d0ef3ff2f6ae35f94db90268aa3f0; hash extraído del dispositivo coincide. Revisión visual/medición pendientes. Push GitHub requiere iniciar sesión local. Véase docs/BETA118.md.",
+  "latestCheckpoint": "Beta118 0.84.0/code118 instalada el 3-dic-2026 como dev.senda.launcher.local118 en usuario Android 0; beta114 dev.senda.launcher.debug y beta97 dev.senda.launcher.local del usuario Android 10 permanecen. Fondo retiene caché ante pulso musical, limita escrituras a 60 Hz y aplica playback speed. Catálogo cachea grupos/labels normalizados por apps e idioma. Build/lint final BUILD SUCCESSFUL en 3m11s: 0 errores, 67 advertencias, 4 avisos. APK 16,123,221 bytes, SHA-256 F91D7251449009F0D58C3A148D6A704F199B5A5FCDF45257FBB2BAED6F3172F4; certificado 6caf34464b7712452473885d5258e5273e2d0ef3ff2f6ae35f94db90268aa3f0; hash extraído coincide. Apertura confirmada; medición visual comparativa pendiente. Push GitHub requiere iniciar sesión local. Véase docs/BETA118.md.",
   "checkpointBranch": "main",
   "currentUserQuotaPolicy": {
     "stopAtPercent": 90,
