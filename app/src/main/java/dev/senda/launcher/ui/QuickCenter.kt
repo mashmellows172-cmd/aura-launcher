@@ -9,6 +9,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.animation.core.animate
@@ -19,6 +21,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -208,13 +211,25 @@ internal fun QuickCenterButton(
     var bounds by remember { mutableStateOf<Rect?>(null) }
     val latestSwipe by rememberUpdatedState(onSwipeUp)
     val swipeDistance = with(LocalDensity.current) { 32.dp.toPx() }
+    val pillShape = if (compact) RoundedCornerShape(50) else quickPanelShape()
+    val buttonInteractions = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    val buttonPressed by buttonInteractions.collectIsPressedAsState()
+    val buttonScale by animateFloatAsState(
+        targetValue = if (buttonPressed && !contrast) .95f else 1f,
+        animationSpec = spring(dampingRatio = .68f, stiffness = 850f),
+        label = "quick-button-press",
+    )
     Surface(
-        modifier = Modifier.fillMaxWidth().padding(top = if (compact) 2.dp else 6.dp, bottom = if (compact) 4.dp else 8.dp)
-            .heightIn(min = 48.dp).onGloballyPositioned { coordinates ->
+        modifier = Modifier
+            .then(if (compact) Modifier.widthIn(min = 148.dp, max = 232.dp) else Modifier.fillMaxWidth())
+            .padding(top = if (compact) 4.dp else 6.dp, bottom = if (compact) 6.dp else 8.dp)
+            .heightIn(min = 48.dp)
+            .graphicsLayer { scaleX = buttonScale; scaleY = buttonScale }
+            .onGloballyPositioned { coordinates ->
                 val point = coordinates.positionOnScreen()
                 bounds = if (point.x.isFinite() && point.y.isFinite()) Rect(point,
                     Size(coordinates.size.width.toFloat(), coordinates.size.height.toFloat())) else null
-            }.clip(quickPanelShape()).ps4ControlGlass(quickPanelShape())
+            }.clip(pillShape).ps4ControlGlass(pillShape, translucent = compact)
             .then(if (tint != null && !contrast) Modifier.ps4SelectionGlow(tint) else Modifier)
             .then(if (onSwipeUp != null) Modifier.pointerInput(swipeDistance) {
                 var distance = 0f
@@ -226,6 +241,8 @@ internal fun QuickCenterButton(
                 )
             } else Modifier)
             .combinedClickable(
+                interactionSource = buttonInteractions,
+                indication = androidx.compose.foundation.LocalIndication.current,
                 role = androidx.compose.ui.semantics.Role.Button,
                 onClickLabel = label,
                 onLongClickLabel = if (onConfigure != null) "Configurar botón" else null,
@@ -237,12 +254,12 @@ internal fun QuickCenterButton(
                     if (onConfigure != null) add(CustomAccessibilityAction("Configurar botón") { onConfigure(); true })
                 }
             },
-        shape = quickPanelShape(),
-        border = BorderStroke(if (compact) 1.dp else 1.5.dp, if (contrast) MaterialTheme.colorScheme.outline else focusBorder.copy(alpha = if (compact) .58f else 1f)),
+        shape = pillShape,
+        border = BorderStroke(if (compact) .85.dp else 1.25.dp, if (contrast) MaterialTheme.colorScheme.outline else focusBorder.copy(alpha = if (compact) .42f else .85f)),
         color = Color.Transparent,
         contentColor = if (contrast) MaterialTheme.colorScheme.onBackground else quickInk,
     ) {
-        Row(Modifier.padding(horizontal = if (compact) 16.dp else 20.dp, vertical = if (compact) 6.dp else 10.dp),
+        Row(Modifier.padding(horizontal = if (compact) 20.dp else 20.dp, vertical = if (compact) 8.dp else 10.dp),
             horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
             ThemeSystemIcon(icon, activeQuickTheme, Modifier.size(if (compact) 18.dp else 24.dp))
             Spacer(Modifier.width(if (compact) 8.dp else 10.dp))

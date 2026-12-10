@@ -21,6 +21,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
 import androidx.compose.ui.input.pointer.pointerInput
@@ -83,15 +84,20 @@ internal fun BoxScope.NiagaraAlphabetEdge(
             }
         })
     currentLetter.value?.let { letter ->
-        Surface(Modifier.align(Alignment.TopStart).size(48.dp).offset {
+        val popScale = remember { androidx.compose.animation.core.Animatable(.78f) }
+        androidx.compose.runtime.LaunchedEffect(Unit) {
+            popScale.animateTo(1f, androidx.compose.animation.core.spring(dampingRatio = .68f, stiffness = 700f))
+        }
+        Surface(Modifier.align(Alignment.TopStart).size(52.dp).offset {
             val area = latestViewport.value
             val lower = area?.top ?: 0f
-            val upper = ((area?.bottom ?: lower + 48.dp.toPx()) - 48.dp.toPx()).coerceAtLeast(lower)
-            IntOffset(24.dp.roundToPx(), (pointerY.floatValue - 24.dp.toPx()).coerceIn(lower, upper).roundToInt())
-        }.clearAndSetSemantics {}, shape = MaterialTheme.shapes.small,
-            color = MaterialTheme.colorScheme.primaryContainer,
-            contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline)) {
+            val upper = ((area?.bottom ?: lower + 52.dp.toPx()) - 52.dp.toPx()).coerceAtLeast(lower)
+            IntOffset(22.dp.roundToPx(), (pointerY.floatValue - 26.dp.toPx()).coerceIn(lower, upper).roundToInt())
+        }.graphicsLayer { scaleX = popScale.value; scaleY = popScale.value }.clearAndSetSemantics {},
+            shape = androidx.compose.foundation.shape.CircleShape,
+            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .94f),
+            contentColor = MaterialTheme.colorScheme.primary,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .58f))) {
             Box(contentAlignment = Alignment.Center) { Text(letter, style = MaterialTheme.typography.headlineSmall) }
         }
     }

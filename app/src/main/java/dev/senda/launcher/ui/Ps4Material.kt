@@ -42,22 +42,23 @@ internal fun Modifier.ps4TilePlate(): Modifier {
             }
         }
         val base = if (palette == Ps4Palette.WHITE) Brush.radialGradient(
-            listOf(colors.primary.copy(alpha = .48f), colors.surfaceVariant, colors.surface),
+            listOf(colors.primary.copy(alpha = .32f), colors.surfaceVariant.copy(alpha = .58f), colors.surface.copy(alpha = .45f)),
             center = Offset(size.width * .35f, size.height * .2f), radius = size.maxDimension,
         ) else Brush.linearGradient(
-            listOf(colors.primary.copy(alpha = if (palette == Ps4Palette.MIDNIGHT) .08f else .23f),
-                colors.surfaceVariant, colors.surface),
+            listOf(colors.primary.copy(alpha = if (palette == Ps4Palette.MIDNIGHT) .06f else .16f),
+                colors.surfaceVariant.copy(alpha = if (palette == Ps4Palette.MIDNIGHT) .36f else .52f),
+                colors.surface.copy(alpha = if (palette == Ps4Palette.MIDNIGHT) .24f else .42f)),
             end = Offset(size.width, size.height),
         )
         val edge = Brush.linearGradient(
-            listOf(colors.primary.copy(alpha = .68f), colors.outline.copy(alpha = .28f)),
+            listOf(colors.primary.copy(alpha = if (palette == Ps4Palette.MIDNIGHT) .28f else .46f), colors.outline.copy(alpha = .14f)),
             end = Offset(size.width, size.height),
         )
         val gloss = Brush.radialGradient(
-            listOf(Color.White.copy(alpha = .25f), Color.Transparent),
+            listOf(Color.White.copy(alpha = .18f), Color.Transparent),
             center = Offset(size.width * .32f, size.height * .16f), radius = size.width * .7f,
         )
-        val stroke = Stroke(1.dp.toPx())
+        val stroke = Stroke(.75.dp.toPx())
         onDrawBehind {
             drawPath(outlinePath, base)
             if (palette == Ps4Palette.WHITE) drawPath(outlinePath, gloss)

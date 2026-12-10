@@ -96,9 +96,10 @@ internal fun Ps4HeaderClock(
                 translationY = (1f - p) * travel.toPx() + opening * 28.dp.toPx()
             },
             fontSize = size,
-            fontWeight = FontWeight.Light,
+            fontWeight = if (prominent) FontWeight.ExtraLight else FontWeight.Light,
+            letterSpacing = if (prominent) (-1.2).sp else (-0.4).sp,
             style = MaterialTheme.typography.displayMedium.copy(
-                lineHeight = (size.value * 1.12f).sp,
+                lineHeight = (size.value * 1.08f).sp,
                 fontFeatureSettings = "tnum",
             ),
             maxLines = 1,

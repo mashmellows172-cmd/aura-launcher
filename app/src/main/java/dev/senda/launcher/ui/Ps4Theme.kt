@@ -92,9 +92,11 @@ internal fun Modifier.ps4TravelFrame(
         }
     }
     return clipToBounds().drawWithCache {
-        val outer = Stroke(1.5.dp.toPx())
-        val halo = Stroke(6.dp.toPx())
+        val outer = Stroke(1.dp.toPx())
+        val halo = Stroke(3.dp.toPx())
         val corner = CornerRadius(frameRadius.dp.toPx())
+        val pillWidth = 2.5.dp.toPx()
+        val pillRadius = CornerRadius(pillWidth)
         onDrawWithContent {
             drawContent()
             val key = focus.value ?: return@onDrawWithContent
@@ -108,18 +110,23 @@ internal fun Modifier.ps4TravelFrame(
                 val moving = list.isScrollInProgress
                 val flash = if (moving) 0f else arrival?.value ?: 0f
                 val accent = tint?.value ?: focusTokens.focusRim
+                val barHeight = (frameSize.height * .46f).coerceAtLeast(12.dp.toPx())
+                val barTop = Offset(inset + 1.dp.toPx(), y + (frameSize.height - barHeight) * .5f)
                 if (landing && !quiet) {
                     if (moving) {
-                        drawRoundRect(accent.copy(alpha = .14f), topLeft, frameSize, corner, style = outer)
+                        drawRoundRect(accent.copy(alpha = .18f), barTop, Size(pillWidth, barHeight), pillRadius)
                     } else {
-                        drawRoundRect(accent.copy(alpha = .11f * flash * emphasis), topLeft, frameSize, corner)
-                        drawRoundRect(accent.copy(alpha = (focusTokens.focusHaloAlpha * .25f + .28f * flash) * emphasis),
+                        drawRoundRect(accent.copy(alpha = (.045f + .08f * flash) * emphasis), topLeft, frameSize, corner)
+                        drawRoundRect(accent.copy(alpha = (focusTokens.focusHaloAlpha * .35f + .18f * flash) * emphasis),
                             topLeft, frameSize, corner, style = halo)
-                        drawRoundRect(accent, topLeft, frameSize, corner, style = outer)
+                        drawRoundRect(accent.copy(alpha = .48f + .32f * flash), topLeft, frameSize, corner, style = outer)
+                        drawRoundRect(accent.copy(alpha = (.82f + .18f * flash).coerceAtMost(1f)), barTop, Size(pillWidth, barHeight), pillRadius)
                     }
                 } else {
-                    drawRoundRect(accent.copy(alpha = focusTokens.focusHaloAlpha * .5f + .18f * flash), topLeft, frameSize, corner, style = halo)
-                    drawRoundRect(accent, topLeft, frameSize, corner, style = outer)
+                    drawRoundRect(accent.copy(alpha = .04f + .06f * flash), topLeft, frameSize, corner)
+                    drawRoundRect(accent.copy(alpha = focusTokens.focusHaloAlpha * .35f + .12f * flash), topLeft, frameSize, corner, style = halo)
+                    drawRoundRect(accent.copy(alpha = .42f + .30f * flash), topLeft, frameSize, corner, style = outer)
+                    drawRoundRect(accent.copy(alpha = .85f), barTop, Size(pillWidth, barHeight), pillRadius)
                 }
             }
         }

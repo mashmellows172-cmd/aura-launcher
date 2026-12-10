@@ -124,7 +124,16 @@ import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.spring
@@ -220,6 +229,7 @@ fun HomeScreen(
         mutableStateOf(androidx.compose.ui.text.input.TextFieldValue())
     }
     val query = searchInput.text
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
     var browsingApps by rememberSaveable { mutableStateOf(false) }
     var gamesOnly by rememberSaveable { mutableStateOf(false) }
     val favoritesListState = rememberLazyListState()
@@ -346,9 +356,16 @@ fun HomeScreen(
     }
     val searchInteractions = remember { MutableInteractionSource() }
     val searchFocused by searchInteractions.collectIsFocusedAsState()
+    val searchActive = searchOpen || searchFocused || query.isNotBlank()
+    LaunchedEffect(searchOpen) {
+        if (searchOpen) {
+            androidx.compose.runtime.withFrameNanos { }
+            runCatching { searchFocus.requestFocus() }
+            keyboard?.show()
+        }
+    }
     val lens = androidx.compose.animation.core.animateFloatAsState(
-        if (sonyTheme && !sonyMotionReduced &&
-            (searchFocused || query.isNotBlank())) 1f else 0f,
+        if (sonyTheme && !sonyMotionReduced && searchActive) 1f else 0f,
         tween(if (sonyMotionReduced) 0 else 260, easing = Ps4Motion.easing), label = "search-lens",
     )
     val glowAlpha by androidx.compose.animation.core.animateFloatAsState(
@@ -378,6 +395,7 @@ fun HomeScreen(
         if (state.homeRequest != handledHomeRequest) {
             handledHomeRequest = state.homeRequest
             searchInput = androidx.compose.ui.text.input.TextFieldValue()
+            searchOpen = false
             alphabetJob?.cancel()
             letterFlight = null
             browsingApps = false
@@ -432,7 +450,10 @@ fun HomeScreen(
         groups.keys.sortedWith { first, second -> collator.compare(first, second) }
     }
     BackHandler(enabled = true) {
-        if (query.isNotEmpty() || searchFocused) searchInput = androidx.compose.ui.text.input.TextFieldValue()
+        if (query.isNotEmpty() || searchFocused || searchOpen) {
+            searchInput = androidx.compose.ui.text.input.TextFieldValue()
+            searchOpen = false
+        }
         else if (browsingApps) {
             alphabetJob?.cancel()
             letterFlight = null
@@ -446,7 +467,7 @@ fun HomeScreen(
     val executeGesture: (GestureDirection) -> Unit = { direction ->
         val action = state.gestures[direction]
         when (action) {
-            "SEARCH" -> { searchInput = androidx.compose.ui.text.input.TextFieldValue(); searchFocus.requestFocus(); keyboard?.show() }
+            "SEARCH" -> { searchInput = androidx.compose.ui.text.input.TextFieldValue(); searchOpen = true }
             "NOTIFICATIONS" -> if (!NotificationShadeService.open()) showNotificationHelp = true
             "QUICK_MENU" -> {
                 soundFeedback.play(SoundEvent.MENU)
@@ -526,16 +547,16 @@ fun HomeScreen(
     }
 
     val contextualAccent = state.theme == LauncherTheme.PS4 && !state.appearance.highContrast &&
-        !searchFocused && query.isBlank()
+        !searchActive
     val selectionTint = rememberPs4HeaderSelection(contextualAccent,
         sonyMotionReduced || state.visualSettings.menuEffect == "NONE", listState,
         ps4FocusedKey, visibleApps, recentApp, state.skinIcons, viewModel::icon)
-    val ps4HeaderFold = if (state.theme == LauncherTheme.PS4) rememberPs4HeaderFold(listState, reducedList, searchFocused || query.isNotBlank()) else null
+    val ps4HeaderFold = if (state.theme == LauncherTheme.PS4) rememberPs4HeaderFold(listState, reducedList, searchActive || browsingApps) else null
     val decorationQuality = rememberDecorationQuality()
     val mediaAtmosphere = rememberMediaAtmosphere(state.audioInfo, state.visualSettings.reduceMotion,
         state.theme == LauncherTheme.PS4 && state.headerSettings.showAudioWidget)
     val wallpaperMotion = rememberPs4WallpaperMotion(state.theme == LauncherTheme.PS4,
-        state.visualSettings, listState, ps4FocusedKey, searchFocused)
+        state.visualSettings, listState, ps4FocusedKey, searchActive)
     LaunchedEffect(wallpaperMotion, state.audioInfo.isPlaying, state.audioInfo.speed, mediaAtmosphere.color.value) {
         wallpaperMotion.applyMusicState(state.audioInfo.isPlaying, state.audioInfo.speed, mediaAtmosphere.color.value)
     }
@@ -544,7 +565,7 @@ fun HomeScreen(
         LocalAppPopupRequest provides { app: LaunchableApp -> popupApp = app }) {
     Box(Modifier.fillMaxSize().nestedScroll(wallpaperMotion.connection)
         .then(if (state.theme == LauncherTheme.PS4) Modifier.ps4WallpaperTap(wallpaperMotion) else Modifier).semantics { testTagsAsResourceId = true }.then(if (!state.isLoading) Modifier.testTag("aura-home-ready") else Modifier).homeGestures { direction ->
-        if (state.gestures[direction] != "SEARCH") executeGesture(direction)
+        executeGesture(direction)
     }.pointerInput(state.lockGesture) {
         detectTapGestures(onLongPress = { showPersonalization = true }, onDoubleTap = if (state.lockGesture.onBackground) { { lockDevice() } } else null)
     }) {
@@ -572,10 +593,10 @@ fun HomeScreen(
     ) {
         val homeDensity = LocalDensity.current
         val minimumRow = if (state.theme == LauncherTheme.PS4)
-            maxOf(state.appearance.rowHeight, state.appearance.iconSize + 28) else state.appearance.rowHeight
+            maxOf(state.appearance.rowHeight, state.appearance.iconSize + 18) else state.appearance.rowHeight
         val homeWindowHeight = LocalWindowInfo.current.containerSize.height
         val homePosition = state.headerSettings.homePositionPercent.coerceIn(0, 40)
-        val allowHomeOffset = !browsingApps && query.isBlank() && !searchFocused && !compact
+        val allowHomeOffset = !browsingApps && !searchActive && !compact
         val homeOffset by remember(homeDensity, homeWindowHeight, homePosition, minimumRow, allowHomeOffset) {
             derivedStateOf {
                 if (!allowHomeOffset || homePosition == 0) 0.dp else with(homeDensity) {
@@ -638,50 +659,79 @@ fun HomeScreen(
                 DashboardGroup(state,widgetController,BlockAnchor.HEADER) { showHomeSettings = true }
             }
         }
-        Spacer(Modifier.height(if (compact) 4.dp else 12.dp))
+        Spacer(Modifier.height(if (compact) 4.dp else 10.dp))
 
         if (!isDefaultHome) {
             DefaultHomeNotice(state.theme, onChooseHome)
             Spacer(Modifier.height(6.dp))
         }
 
-        ThemedSearchField(
-            theme = state.theme, query = searchInput, onQuery = { searchInput = it },
-            onClear = { searchInput = androidx.compose.ui.text.input.TextFieldValue(); focusManager.clearFocus(force = true); keyboard?.hide() },
-            onSearch = { focusManager.clearFocus(force = true); keyboard?.hide() }, focus = searchFocus,
-            interactions = searchInteractions, glow = { glowAlpha },
-            heightDp = state.headerSettings.searchHeight, expansion = lens,
-        )
+        AnimatedVisibility(
+            visible = searchActive,
+            enter = if (sonyMotionReduced) fadeIn(tween(0)) else fadeIn(tween(180, easing = Ps4Motion.easing)) + expandVertically(tween(220, easing = Ps4Motion.easing)),
+            exit = if (sonyMotionReduced) fadeOut(tween(0)) else fadeOut(tween(140, easing = Ps4Motion.easing)) + shrinkVertically(tween(180, easing = Ps4Motion.easing)),
+        ) {
+            Column(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
+                ThemedSearchField(
+                    theme = state.theme, query = searchInput, onQuery = { searchInput = it },
+                    onClear = {
+                        searchInput = androidx.compose.ui.text.input.TextFieldValue()
+                        searchOpen = false
+                        focusManager.clearFocus(force = true)
+                        keyboard?.hide()
+                    },
+                    onSearch = { focusManager.clearFocus(force = true); keyboard?.hide() }, focus = searchFocus,
+                    interactions = searchInteractions, glow = { glowAlpha },
+                    heightDp = state.headerSettings.searchHeight, expansion = lens,
+                )
+            }
+        }
 
         if (state.errorMessage != null) {
             Spacer(Modifier.height(10.dp))
             ErrorBanner(state.errorMessage.orEmpty(), viewModel::refreshApps)
         }
 
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween) {
-            if (browsingApps || query.isNotBlank()) TextButton(onClick = {
-                searchInput = androidx.compose.ui.text.input.TextFieldValue()
-                focusManager.clearFocus(force = true)
-                keyboard?.hide()
-                alphabetJob?.cancel()
-                letterFlight = null
-                browsingApps = false
-            }) { Text("Favoritas") }
-            else Text("Favoritas", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            if (browsingApps && state.theme == LauncherTheme.PS4 && query.isBlank()) {
-                TextButton(onClick = { gamesOnly = !gamesOnly }, modifier = Modifier.heightIn(min = 48.dp),
-                    colors = ButtonDefaults.textButtonColors(contentColor = if (gamesOnly) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)) {
-                    Text("Juegos", style = MaterialTheme.typography.labelLarge,
-                        modifier = Modifier.semantics { stateDescription = if (gamesOnly) "Filtro de juegos activo" else "Sin filtro de juegos" })
+        AnimatedVisibility(
+            visible = browsingApps && !searchActive,
+            enter = if (sonyMotionReduced) fadeIn(tween(0)) else fadeIn(tween(180, easing = Ps4Motion.easing)) + expandVertically(tween(200, easing = Ps4Motion.easing)),
+            exit = if (sonyMotionReduced) fadeOut(tween(0)) else fadeOut(tween(140, easing = Ps4Motion.easing)) + shrinkVertically(tween(160, easing = Ps4Motion.easing)),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                TextButton(
+                    onClick = {
+                        alphabetJob?.cancel()
+                        letterFlight = null
+                        gamesOnly = false
+                        browsingApps = false
+                    },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                ) {
+                    Text("← Inicio", style = MaterialTheme.typography.labelLarge)
                 }
-            }
-            if (query.isBlank()) TextButton(onClick = {
-                alphabetJob?.cancel()
-                letterFlight = null
-                browsingApps = !browsingApps
-            }) {
-                Text(if (browsingApps) "Volver a Inicio" else "Todas las apps")
+                if (state.theme == LauncherTheme.PS4) {
+                    val activePill = gamesOnly
+                    TextButton(
+                        onClick = { gamesOnly = !gamesOnly },
+                        modifier = Modifier.heightIn(min = 48.dp),
+                        colors = ButtonDefaults.textButtonColors(
+                            contentColor = if (activePill) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        ),
+                    ) {
+                        Text(
+                            if (activePill) "Juegos · Activo" else "Juegos",
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.semantics {
+                                stateDescription = if (activePill) "Filtro de juegos activo" else "Sin filtro de juegos"
+                            },
+                        )
+                    }
+                }
             }
         }
         Box(Modifier.fillMaxWidth().weight(1f).onGloballyPositioned {
@@ -715,7 +765,7 @@ fun HomeScreen(
                     when {
                         gamesOnly -> gamesOnly = false
                         query.isBlank() -> showHiddenApps = true
-                        else -> searchInput = androidx.compose.ui.text.input.TextFieldValue()
+                        else -> { searchInput = androidx.compose.ui.text.input.TextFieldValue(); searchOpen = false }
                     }
                 },
                 actionLabel = when {
@@ -754,34 +804,55 @@ fun HomeScreen(
                     modifier = Modifier.fillMaxSize(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    AppSections(
-                        modifier = Modifier.weight(1f).fillMaxHeight().graphicsLayer {
+                    AnimatedContent(
+                        targetState = browsingApps,
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        transitionSpec = {
+                            if (sonyMotionReduced) {
+                                fadeIn(tween(0)) togetherWith fadeOut(tween(0))
+                            } else if (targetState) {
+                                (fadeIn(tween(220, easing = Ps4Motion.easing)) + slideInVertically(tween(240, easing = Ps4Motion.easing)) { it / 16 }) togetherWith
+                                    (fadeOut(tween(150, easing = Ps4Motion.easing)) + slideOutVertically(tween(160, easing = Ps4Motion.easing)) { -it / 24 })
+                            } else {
+                                (fadeIn(tween(200, easing = Ps4Motion.easing)) + slideInVertically(tween(220, easing = Ps4Motion.easing)) { -it / 20 }) togetherWith
+                                    (fadeOut(tween(140, easing = Ps4Motion.easing)) + slideOutVertically(tween(150, easing = Ps4Motion.easing)) { it / 20 })
+                            }
                         },
-                        widgetController = widgetController,
-                        dashboardState = state,
-                        onCalendarPermission = { showHomeSettings = true },
-                        favoriteApps = favoriteApps,
-                        allApps = filteredApps,
-                        groups = groups,
-                        groupLetters = groupLetters,
-                        favoritePackages = state.favoritePackages.toSet(),
-                        skinName = state.theme.name,
-                        skinTitle = state.theme.title,
-                        skinIcons = state.skinIcons,
-                        visualSettings = listSettings,
-                        listState = listState,
-                        onLaunch = { soundFeedback.play(SoundEvent.LAUNCH); keyboard?.hide(); viewModel.launch(it) },
-                        onToggleFavorite = { app -> viewModel.toggleFavorite(app) { soundFeedback.play(SoundEvent.FAVORITE) } },
-                        onLoadIcon = viewModel::icon,
-                        onHide = viewModel::toggleHidden,
-                        onChooseIcon = onChooseIcon,
-                        onResetIcon = { viewModel.setSkinIcon(state.theme, it, null) },
-                        letterArrival = letterArrival,
-                        selectionTint = selectionTint.animated.takeIf { contextualAccent },
-                        onHeadingPositioned = if (flyLetter) ({ letter, coordinates -> letterHeadings[letter] = coordinates }) else null,
-                        catalogue = browsingApps,
-                        onManageFavorites = { showFavoritesEditor = true },
-                    )
+                        label = "home-catalogue-switch",
+                    ) { showCatalogue ->
+                        AppSections(
+                            modifier = Modifier.fillMaxSize(),
+                            widgetController = widgetController,
+                            dashboardState = state,
+                            onCalendarPermission = { showHomeSettings = true },
+                            favoriteApps = favoriteApps,
+                            allApps = filteredApps,
+                            groups = groups,
+                            groupLetters = groupLetters,
+                            favoritePackages = state.favoritePackages.toSet(),
+                            skinName = state.theme.name,
+                            skinTitle = state.theme.title,
+                            skinIcons = state.skinIcons,
+                            visualSettings = listSettings,
+                            listState = if (showCatalogue) catalogueListState else favoritesListState,
+                            onLaunch = { soundFeedback.play(SoundEvent.LAUNCH); keyboard?.hide(); viewModel.launch(it) },
+                            onToggleFavorite = { app -> viewModel.toggleFavorite(app) { soundFeedback.play(SoundEvent.FAVORITE) } },
+                            onLoadIcon = viewModel::icon,
+                            onHide = viewModel::toggleHidden,
+                            onChooseIcon = onChooseIcon,
+                            onResetIcon = { viewModel.setSkinIcon(state.theme, it, null) },
+                            letterArrival = letterArrival,
+                            selectionTint = selectionTint.animated.takeIf { contextualAccent },
+                            onHeadingPositioned = if (flyLetter) ({ letter, coordinates -> letterHeadings[letter] = coordinates }) else null,
+                            catalogue = showCatalogue,
+                            onManageFavorites = { showFavoritesEditor = true },
+                            onBrowseAll = {
+                                alphabetJob?.cancel()
+                                letterFlight = null
+                                browsingApps = true
+                            },
+                        )
+                    }
                     AlphabetRail(
                         theme = state.theme,
                         letters = groupLetters,
@@ -792,12 +863,13 @@ fun HomeScreen(
                         onScrub = onScrubLetter,
                         onRelease = onReleaseLetter,
                         onLetterPositioned = if (flyLetter) ({ letter, coordinates -> railOrigins[letter] = coordinates }) else null,
+                        idle = !browsingApps,
                     )
                 }
             }
         }
         }
-        if (!searchFocused && query.isBlank()) {
+        if (!searchActive) {
             fun openQuickCenter(origin: androidx.compose.ui.geometry.Rect?, target: QuickCenterTarget) {
                 quickCenterOrigin = origin
                 quickArtworkOrigin = miniArtworkBounds?.takeIf { target == QuickCenterTarget.MEDIA && miniTarget == QuickCenterTarget.MEDIA }
@@ -822,8 +894,7 @@ fun HomeScreen(
                     when (action) {
                         "QUICK_CENTER" -> openQuickCenter(origin, QuickCenterTarget.PANEL)
                         "SEARCH" -> {
-                            searchFocus.requestFocus()
-                            keyboard?.show()
+                            searchOpen = true
                         }
                         else -> {
                             val app = launcherButtonApp(action, state.apps)
@@ -832,18 +903,20 @@ fun HomeScreen(
                         }
                     }
                 }
-                QuickCenterButton(selectionTint.animated.takeIf { contextualAccent },
-                    label = launcherButtonActionLabel(launcherButtonConfig.tapAction, state.apps),
-                    icon = if (launcherButtonConfig.tapAction == "SEARCH") "search" else "layers",
-                    swipeUpLabel = launcherButtonActionLabel(launcherButtonConfig.swipeUpAction, state.apps),
-                    onSwipeUp = { runButtonAction(launcherButtonConfig.swipeUpAction, it) },
-                    onConfigure = { showLauncherButtonSettings = true },
-                    compact = true,
-                ) { runButtonAction(launcherButtonConfig.tapAction, it) }
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    QuickCenterButton(selectionTint.animated.takeIf { contextualAccent },
+                        label = launcherButtonActionLabel(launcherButtonConfig.tapAction, state.apps),
+                        icon = if (launcherButtonConfig.tapAction == "SEARCH") "search" else "layers",
+                        swipeUpLabel = launcherButtonActionLabel(launcherButtonConfig.swipeUpAction, state.apps),
+                        onSwipeUp = { runButtonAction(launcherButtonConfig.swipeUpAction, it) },
+                        onConfigure = { showLauncherButtonSettings = true },
+                        compact = true,
+                    ) { runButtonAction(launcherButtonConfig.tapAction, it) }
+                }
             }
         }
         }
-        if (flyLetter && query.isBlank() && !searchFocused) {
+        if (flyLetter && !searchActive) {
             letterFlight?.let { flight ->
                 LetterTravel(flight, Modifier.align(androidx.compose.ui.AbsoluteAlignment.TopLeft)) {
                     if (letterFlight == flight) {
@@ -853,7 +926,7 @@ fun HomeScreen(
                 }
             }
         }
-        if (query.isBlank() && !LocalThemePreview.current) {
+        if (!searchActive && !LocalThemePreview.current) {
             NiagaraAlphabetEdge(groupLetters, alphabetViewport, onScrubLetter) { letter ->
                 val pending = alphabetJob
                 alphabetJob = scope.launch {
@@ -926,11 +999,7 @@ fun HomeScreen(
                     if (audio.sessionId != null) viewModel.openAudioApp(audio.sessionId)
                     else {
                         searchInput = androidx.compose.ui.text.input.TextFieldValue("música")
-                        scope.launch {
-                            androidx.compose.runtime.withFrameNanos { }
-                            searchFocus.requestFocus()
-                            keyboard?.show()
-                        }
+                        searchOpen = true
                     }
                 },
             )
@@ -945,11 +1014,7 @@ fun HomeScreen(
                 QuickCenterActions(
                     onSearch = {
                         showDeviceShortcuts = false
-                        scope.launch {
-                            androidx.compose.runtime.withFrameNanos { }
-                            searchFocus.requestFocus()
-                            keyboard?.show()
-                        }
+                        searchOpen = true
                     },
                     onSettings = { action -> showDeviceShortcuts = false; action() },
                 )
@@ -1208,18 +1273,17 @@ internal fun Header(
             easing = androidx.compose.animation.core.LinearEasing,
         )
         val fittedClock = with(LocalDensity.current) {
-            minOf(clockSize.coerceIn(32, 64) * .8f,
-                (window.width.toDp().value * .42f - 12f) / (3.1f * fontScale))
-        }.coerceAtLeast(18f)
+            minOf(clockSize.coerceIn(36, 68) * .88f,
+                (window.width.toDp().value * .46f - 8f) / (2.9f * fontScale))
+        }.coerceAtLeast(22f)
         Ps4FoldingHeader(
             progress = foldProgress,
             modifier = Modifier
                 .then(if (selectionTint != null) Modifier.ps4SelectionGlow(selectionTint) else Modifier)
                 .then(signal)
-                .then(if (entry != null) Modifier.ps4HeaderSweep(entry, accent, entryIntensity, beamAlpha = .5f) else Modifier),
+                .then(if (entry != null) Modifier.ps4HeaderSweep(entry, accent, entryIntensity, beamAlpha = .42f) else Modifier),
             top = {
-                Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
-                    .then(if (theme == LauncherTheme.PS4 && !motionReduced) Modifier.ps4HudChrome() else Modifier),
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     verticalAlignment = Alignment.CenterVertically) {
                     Box(Modifier.size(48.dp).homeGestures(onGesture)
                         .combinedClickable(onClick = onAvatar, onLongClickLabel = "Abrir ajustes de Aura",
@@ -1228,43 +1292,29 @@ internal fun Header(
                             customActions = if (onDoubleTap == null) emptyList() else listOf(androidx.compose.ui.semantics.CustomAccessibilityAction("Bloquear pantalla") { onDoubleTap(); true })
                         }, contentAlignment = Alignment.Center) {
                         val avatar = rememberLocalImage(avatarUri, 256)
-                        if (avatar != null) Image(avatar, null, Modifier.size(36.dp).clip(RoundedCornerShape(4.dp)), contentScale = ContentScale.Crop)
+                        if (avatar != null) Image(avatar, null, Modifier.size(32.dp).clip(CircleShape), contentScale = ContentScale.Crop)
                         else Ps4Mark()
                     }
-                    Column(Modifier.weight(1f).heightIn(min = 56.dp)
+                    Column(Modifier.weight(1f).heightIn(min = 48.dp)
                         .graphicsLayer { alpha = (1f - (foldProgress?.value ?: 0f) / .32f).coerceIn(0f, 1f) }
                         .then(if (compactOnScroll) Modifier.clearAndSetSemantics {} else Modifier)
-                        .padding(start = 8.dp, top = 3.dp, bottom = 3.dp)) {
-                        Text("Aura", fontWeight = FontWeight.Light, fontSize = 18.sp)
+                        .padding(start = 6.dp, top = 2.dp, bottom = 2.dp),
+                        verticalArrangement = Arrangement.Center) {
                         if (LocalPs4Palette.current != dev.senda.launcher.data.Ps4Palette.MIDNIGHT && showMotivationalHeader) {
                             val message = remember(theme, today, clockTime) {
                                 dev.senda.launcher.data.MotivationalCatalog.phraseFor(theme)
                             }
                             ThemedHeaderCaption(theme, message, motionReduced || !android.animation.ValueAnimator.areAnimatorsEnabled())
-                        } else if (LocalPs4Palette.current != dev.senda.launcher.data.Ps4Palette.MIDNIGHT) Text("Inicio", style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                    if (ps4Activity.launches > 0 && LocalPs4Palette.current != dev.senda.launcher.data.Ps4Palette.MIDNIGHT) {
-                        Row(Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(3.dp))
-                            .clickable(enabled = !preview) { soundFeedback.play(SoundEvent.MENU); trophiesShown = true }
-                            .semantics { contentDescription = "Sala de trofeos de Aura. Nivel ${ps4Activity.tier}, ${ps4Activity.launches} aperturas registradas" }
-                            .padding(horizontal = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            Ps4ChromeIcon("trophy", Modifier.size(18.dp))
-                            Text("Nv. ${ps4Activity.tier}", style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         }
                     }
                     IconButton(onClick = { soundFeedback.play(SoundEvent.MENU); if (!preview) themeMenuExpanded = true },
                         modifier = Modifier.size(48.dp).semantics { contentDescription = "Abrir ajustes de Aura" }) {
-                        Ps4ChromeIcon("settings", Modifier.size(24.dp))
+                        Ps4ChromeIcon("settings", Modifier.size(22.dp))
                     }
                 }
             },
             panel = {
-                Box(Modifier.fillMaxWidth().heightIn(min = (headerHeight.coerceIn(120, 216) - 56).dp)
-                    .ps4ControlGlass(RoundedCornerShape(10.dp), translucent = true)
+                Box(Modifier.fillMaxWidth().heightIn(min = (headerHeight.coerceIn(112, 200) - 48).dp)
                     .then(if (compactOnScroll) Modifier.clearAndSetSemantics {} else Modifier)) {
                     if (headerDialogueActive) {
                         Ps4WeatherRibbon(sceneCondition, weatherMotion, scenePhase, Modifier.matchParentSize())
@@ -1559,6 +1609,7 @@ internal fun AppSections(
     onHeadingPositioned: ((String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit)? = null,
     catalogue: Boolean = true,
     onManageFavorites: () -> Unit = {},
+    onBrowseAll: (() -> Unit)? = null,
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val theme = LauncherTheme.valueOf(skinName)
@@ -1580,8 +1631,8 @@ internal fun AppSections(
         state = listState,
         flingBehavior = rememberListFling(visualSettings),
         overscrollEffect = if (listReduced || visualSettings.motion == "NONE") null else androidx.compose.foundation.rememberOverscrollEffect(),
-        contentPadding = PaddingValues(top = 4.dp, bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(2.dp),
+        contentPadding = PaddingValues(top = 6.dp, bottom = 28.dp),
+        verticalArrangement = Arrangement.spacedBy(if (console) 4.dp else 2.dp),
     ) {
         if (!catalogue && dashboardBlocks(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES).isNotEmpty()) item(key="dashboard-before", contentType="dashboard") { DashboardGroup(dashboardState,widgetController,BlockAnchor.BEFORE_FAVORITES,onCalendarPermission) }
         if (!catalogue && skinName == LauncherTheme.PS4.name) {
@@ -1620,6 +1671,28 @@ internal fun AppSections(
                     onClick = onManageFavorites,
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) { Text("Elegir") }
+            }
+        }
+        if (!catalogue && onBrowseAll != null && allApps.isNotEmpty()) item(key = "browse-all-footer", contentType = "footer") {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 6.dp)
+                    .heightIn(min = 48.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .clickable(role = Role.Button, onClickLabel = "Ver todas las apps", onClick = onBrowseAll)
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    "Todas las apps",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .78f),
+                )
+                Text(
+                    "→",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = .82f),
+                )
             }
         }
         if (catalogue) {
@@ -1783,8 +1856,11 @@ private fun AppRow(
         }
         onDispose { if (pressed && console) wallpaperScene?.press(false) }
     }
-    val pressScale = animateFloatAsState(if (console && !still && pressed) .986f else 1f,
-        tween(if (still) 0 else 120, easing = Ps4Motion.easing), label = "ps4-press")
+    val pressScale = animateFloatAsState(
+        targetValue = if (console && !still && pressed) .975f else 1f,
+        animationSpec = if (still) tween(0) else spring(dampingRatio = .72f, stiffness = 900f),
+        label = "ps4-press",
+    )
     val favoriteCue = if (console) remember { androidx.compose.animation.core.Animatable(1f) } else null
     if (favoriteCue != null) {
         var previous by remember { mutableStateOf(isFavorite) }
@@ -1804,7 +1880,7 @@ private fun AppRow(
     Row(
         modifier = modifier.fillMaxWidth()
             .appPopupGesture(enabled = !preview && popup != null) { popup?.invoke(app) }
-            .heightIn(min = if (console && compact) 52.dp else if (console) maxOf(appearance.rowHeight, appearance.iconSize + 28).dp else appearance.rowHeight.dp)
+            .heightIn(min = if (console && compact) 52.dp else if (console) maxOf(appearance.rowHeight, appearance.iconSize + 18).dp else appearance.rowHeight.dp)
             .then(if (console) Modifier.ps4ListRowMotion(listState, rowKey, visualSettings) else Modifier.auraListMotion(listState, rowKey, visualSettings)),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -1832,11 +1908,11 @@ private fun AppRow(
                         if (skinName == LauncherTheme.PS4.name) { feedback.play(SoundEvent.MENU); openDetails() }
                         else actionsExpanded = true
                     }))
-                .padding(start = if(console)8.dp else 4.dp, top=if(console && !compact)8.dp else 0.dp, bottom=if(console && !compact)8.dp else 0.dp),
+                .padding(start = if(console) 10.dp else 4.dp, top=if(console && !compact) 5.dp else 0.dp, bottom=if(console && !compact) 5.dp else 0.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             if (console) {
-                Box(Modifier.size((if (compact) appearance.iconSize.coerceAtMost(42) else appearance.iconSize+12).dp)
+                Box(Modifier.size((if (compact) appearance.iconSize.coerceAtMost(40) else appearance.iconSize + 6).dp)
                     .onGloballyPositioned { plateCoordinates = it }
                     .ps4TilePlate(),contentAlignment=Alignment.Center) {
                     AppIcon(app, customIconUri, onLoadIcon)
@@ -1847,14 +1923,18 @@ private fun AppRow(
                 text = app.label,
                 modifier = Modifier.fillMaxWidth(),
                 style = MaterialTheme.typography.bodyLarge,
-                fontSize = (if(console) appearance.textSize + if (compact) 2 else 4 else appearance.textSize).sp,
+                fontSize = (if(console) appearance.textSize + if (compact) 1 else 2 else appearance.textSize).sp,
                 fontWeight = if(console) FontWeight.Normal else null,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-                if (console && !compact) Text(if (centered) category else " ",
-                    style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (console && !compact && centered && category.isNotBlank()) Text(
+                    text = category,
+                    style = MaterialTheme.typography.labelSmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .78f),
+                )
             }
         }
         }

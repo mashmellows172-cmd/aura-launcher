@@ -28,15 +28,16 @@ internal class RefreshRatePolicy(private val window: Window) {
     fun interaction() {
         if (closed || blocked || !resumed || !focused) return
         handler.removeCallbacks(release)
+        val display = window.decorView.display
+        val current = display?.mode
+        val peakMode = display?.supportedModes?.filter {
+            current != null && it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
+        }?.maxByOrNull { it.refreshRate }
         if (Build.VERSION.SDK_INT >= 30) {
-            apply(120f, 0)
+            val peakRate = (peakMode?.refreshRate ?: 120f).coerceAtLeast(120f)
+            apply(peakRate, 0)
         } else {
-            val display = window.decorView.display
-            val current = display?.mode
-            val target = display?.supportedModes?.filter {
-                current != null && it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight
-            }?.maxByOrNull { it.refreshRate }
-            apply(0f, target?.modeId ?: 0)
+            apply(0f, peakMode?.modeId ?: 0)
         }
         handler.postDelayed(release, 1500L)
     }

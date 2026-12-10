@@ -18,9 +18,9 @@ internal data class Ps4PaletteColors(
 )
 internal fun ps4PaletteColors(palette: Ps4Palette, ambient: Ps4AmbientPeriod? = null): Ps4PaletteColors {
     val base = when (palette) {
-    Ps4Palette.CLASSIC -> Ps4PaletteColors(Color(0xFF003087),Color(0xFF001343),Color(0xFF000817),Color.White,Color(0xFFD6E8FF),Color(0xFF103D83),Color(0xFF174E9F),Color(0xFFBDE8FF), Color(0xFF73C8FF), .24f, .80f, .15f, .18f, .46f)
-    Ps4Palette.MIDNIGHT -> Ps4PaletteColors(Color(0xFF151C2B),Color(0xFF101520),Color(0xFF080B12),Color(0xFFF5F5F6),Color(0xFFCDD0D9),Color(0xFF171A23),Color(0xFF242936),Color(0xFFF2F4FF), Color(0xFFFFFFFF), .16f, .94f, .07f, .10f, .26f)
-    Ps4Palette.WHITE -> Ps4PaletteColors(Color(0xFF0063AE),Color(0xFF003B7D),Color(0xFF001B4B),Color(0xFFF4FDFF),Color(0xFFC4E6EC),Color(0xFF073D78),Color(0xFF114D8A),Color(0xFFCBF6FF), Color(0xFF75F2FF), .30f, .72f, .19f, .22f, .52f)
+    Ps4Palette.CLASSIC -> Ps4PaletteColors(Color(0xFF002B7A),Color(0xFF00123D),Color(0xFF000717),Color(0xFFF6FAFF),Color(0xFFC8E0FF),Color(0xFF0C3475),Color(0xFF144594),Color(0xFFB5E5FF), Color(0xFF8AD4FF), .18f, .76f, .11f, .14f, .38f)
+    Ps4Palette.MIDNIGHT -> Ps4PaletteColors(Color(0xFF0E131F),Color(0xFF090D16),Color(0xFF05070C),Color(0xFFF7F9FC),Color(0xFFB4BED2),Color(0xFF121722),Color(0xFF1C2332),Color(0xFFEAF0FF), Color(0xFFDCE8FF), .13f, .88f, .06f, .08f, .24f)
+    Ps4Palette.WHITE -> Ps4PaletteColors(Color(0xFF005DA8),Color(0xFF003674),Color(0xFF001842),Color(0xFFF4FDFF),Color(0xFFBDE4EE),Color(0xFF073A72),Color(0xFF104B88),Color(0xFFC5F4FF), Color(0xFF88F4FF), .22f, .70f, .14f, .16f, .42f)
     }
     if (ambient == null || ambient == Ps4AmbientPeriod.DAY) return base
     val tint = when {

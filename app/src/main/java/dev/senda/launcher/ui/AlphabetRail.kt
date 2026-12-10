@@ -52,13 +52,14 @@ fun AlphabetRail(
     selectedLetter: String?, visualSettings: VisualSettings, onClick: (String) -> Unit, onScrub: (String) -> Unit,
     onRelease: ((String) -> Unit)? = null,
     onLetterPositioned: ((String, androidx.compose.ui.layout.LayoutCoordinates) -> Unit)? = null,
+    idle: Boolean = false,
 ) {
     if (letters.isEmpty()) return
     val soundFeedback = dev.senda.launcher.audio.LocalSoundFeedback.current
     val highContrast = dev.senda.launcher.data.LocalAppearance.current.highContrast
     val ps4 = theme == LauncherTheme.PS4 && !highContrast
     val profile = historicalProfile(theme)?.withPs4Palette(dev.senda.launcher.ui.theme.LocalPs4Palette.current).takeUnless { highContrast }
-    val markerShape = if (ps4) RoundedCornerShape(5.dp) else profile.chromeShape()
+    val markerShape = if (ps4) RoundedCornerShape(50) else profile.chromeShape()
     val haptics = LocalHapticFeedback.current
     val effect = RailEffects.canonical(visualSettings.railEffect)
     val material = themeSurfaceMotion(theme, LocalPs4Palette.current)
@@ -75,6 +76,11 @@ fun AlphabetRail(
     var releaseToken by remember { mutableIntStateOf(0) }
     val reduced = highContrast || visualSettings.reduceMotion || effect=="NONE" ||
         LocalSystemPowerSaving.current || LocalThemePreview.current || !ValueAnimator.areAnimatorsEnabled()
+    val railAlpha = animateFloatAsState(
+        targetValue = if (idle && !dragging && !held && !highContrast) .48f else 1f,
+        animationSpec = tween(if (reduced) 0 else 200, easing = material.easing),
+        label = "rail-idle-alpha",
+    )
     val bubbleProgress = animateFloatAsState(if (held) 1f else 0f,
         tween(if (reduced) 0 else duration, easing = material.easing), label = "rail-material")
     val engagement = animateFloatAsState(if(dragging && !reduced)1f else 0f,
@@ -98,7 +104,7 @@ fun AlphabetRail(
     }
     val currentSelect by rememberUpdatedState(select)
     val currentRelease by rememberUpdatedState(onRelease)
-    BoxWithConstraints(modifier.padding(vertical=4.dp)) {
+    BoxWithConstraints(modifier.padding(vertical=4.dp).graphicsLayer { alpha = railAlpha.value }) {
         val columns=(maxWidth/RailTokens.column).toInt().coerceAtLeast(1)
         val rows=((letters.size+columns-1)/columns).coerceAtLeast(1)
         val columnWidth=maxWidth/columns
@@ -106,17 +112,20 @@ fun AlphabetRail(
         val selectedIndex=letters.indexOf(if(held)chosen else selectedLetter).coerceAtLeast(0)
         val indicatorY=animateDpAsState(slot*(selectedIndex%rows),
             if(reduced || dragging && (ps4 || effect!="SPRING"))snap()
-            else if(effect=="SPRING")spring(.62f,650f*(220f/duration)*(220f/duration))
+            else if(effect=="SPRING")spring(.68f,580f*(220f/duration)*(220f/duration))
             else tween(duration,easing=material.easing),label="rail-position")
-        val marker = if (ps4) Modifier.ps4ControlGlass(markerShape, translucent = !held)
-        else Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = .18f), markerShape)
-        Box(Modifier.offset {
-            IntOffset((columnWidth*(selectedIndex/rows)).roundToPx(),
-                indicatorY.value.coerceIn(0.dp,(maxHeight-slot).coerceAtLeast(0.dp)).roundToPx())
-        }.width(columnWidth).height(slot).padding(1.dp)
-            .then(marker)
-            .border(1.dp,(if (ps4) quickBlue else MaterialTheme.colorScheme.primary)
-                .copy(alpha=if(ps4 && !held) .36f else .65f),markerShape))
+        val showMarker = !idle || dragging || held
+        if (showMarker) {
+            val focusAccent = if (ps4) ps4PaletteColors(LocalPs4Palette.current).focusRim else MaterialTheme.colorScheme.primary
+            val marker = if (ps4) Modifier.ps4ControlGlass(markerShape, translucent = !held)
+            else Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = .18f), markerShape)
+            Box(Modifier.offset {
+                IntOffset((columnWidth*(selectedIndex/rows)).roundToPx(),
+                    indicatorY.value.coerceIn(0.dp,(maxHeight-slot).coerceAtLeast(0.dp)).roundToPx())
+            }.width(columnWidth).height(slot).padding(1.dp)
+                .then(marker)
+                .border(.85.dp, focusAccent.copy(alpha=if(ps4 && !held) .30f else .62f),markerShape))
+        }
         Row(Modifier.fillMaxSize().pointerInput(letters,columns,rows){
             var previous=-1
             fun move(position:Offset){
